@@ -50,6 +50,9 @@ function estadoVacunas(valor) {
   return 'sin_dato';
 }
 
+/** 'M' nene, 'F' nena; las fichas anteriores a la pregunta quedan sin dato. */
+const sexoDe = (i) => (i.sexo === 'M' || i.sexo === 'F' ? i.sexo : 'sin_dato');
+
 // Rangos sin huecos: una edad de 7,5 años cae en "8 a 10" solo si es ≥ 8.
 const RANGOS_EDAD = [
   { label: 'Hasta 7 años', test: (e) => e < 8 },
@@ -57,15 +60,6 @@ const RANGOS_EDAD = [
   { label: '11 a 13 años', test: (e) => e >= 11 && e < 14 },
   { label: '14 años o más', test: (e) => e >= 14 }
 ];
-
-function NombreBoton({ ficha, detalle, onSelectFicha }) {
-  return (
-    <button type="button" className="name-btn" onClick={() => onSelectFicha && onSelectFicha(ficha)}>
-      <strong>{ficha.nino_nombre || 'Sin nombre'}</strong>
-      {detalle && <span>{detalle}</span>}
-    </button>
-  );
-}
 
 function ListaBarras({ items, total }) {
   return (
@@ -166,6 +160,7 @@ export default function EstadisticasPanel({
     const imcs = [];
     const cinturas = [];
     let conMedidas = 0;
+    const sexo = { M: 0, F: 0, sin_dato: 0 };
 
     datos.forEach((item) => {
       const suyas = [];
@@ -195,6 +190,7 @@ export default function EstadisticasPanel({
       else if (medida) medidasSinFirma++;
 
       vac[estadoVacunas(item.esquema_vacunacion)]++;
+      sexo[sexoDe(item)]++;
 
       const edad = parseNumber(item.edad);
       if (edad === null) edadSinDato++;
@@ -235,6 +231,8 @@ export default function EstadisticasPanel({
         nombre: col.nombre,
         lugar: col.turno || '',
         total: items.length,
+        nenes: items.filter((i) => sexoDe(i) === 'M').length,
+        nenas: items.filter((i) => sexoDe(i) === 'F').length,
         conCondicion: items.filter((i) => PATOLOGIAS_META.some((pm) => Number(i[`${pm.key}_si`]) === 1)).length,
         conObraSocial: items.filter((i) => Number(i.tiene_obra_social) === 1).length,
         firmadas: items.filter(tieneFirma).length,
@@ -274,6 +272,12 @@ export default function EstadisticasPanel({
         imc: prom(imcs),
         cintura: prom(cinturas, 0)
       },
+      sexo,
+      sexoBarras: [
+        { label: 'Nenes', value: sexo.M },
+        { label: 'Nenas', value: sexo.F },
+        ...(sexo.sin_dato > 0 ? [{ label: 'Sin dato', value: sexo.sin_dato, muted: true }] : [])
+      ],
       porColonia
     };
   }, [datos, colonias, inscripciones]);
@@ -391,69 +395,19 @@ export default function EstadisticasPanel({
               </dl>
             </Seccion>
 
-          {/* ==================== CONDICIONES DE SALUD ==================== */}
-          <Seccion
-            titulo="Chicos con condiciones de salud"
-            isMobile={isMobileView}
-            nota={
-              s.conCondicion.length === 0
-                ? undefined
-                : `${s.unaCondicion} ${plural(s.unaCondicion, 'chico tiene', 'chicos tienen')} una condición y ${s.variasCondiciones} ${plural(s.variasCondiciones, 'tiene', 'tienen')} dos o más. Tocá un nombre para abrir su ficha.`
-            }
-          >
-            {condicionesVisibles.length === 0 ? (
-              <p className="attend-ok" style={{ marginTop: 14 }}>
-                <Check size={18} aria-hidden="true" /> Ningún chico tiene condiciones de salud declaradas.
-              </p>
-            ) : (
-              <ul className="cond-list">
-                {condicionesVisibles.map((c) => {
-                  const n = c.afectados.length;
-                  return (
-                    <li key={c.key} className="cond-row">
-                      <div className="cond-name">
-                        <span className={`count-badge ${n === 0 ? 'is-zero' : ''}`}>
-                          {n}
-                          <span className="sr-only"> {plural(n, 'caso', 'casos')} de</span>
-                        </span>
-                        {c.label}
-                      </div>
-                      {n === 0 ? (
-                        <span className="cond-empty">Nadie</span>
-                      ) : (
-                        <div className="name-list">
-                          {c.afectados.map((a) => (
-                            <NombreBoton
-                              key={a.ficha.id ?? a.ficha.nino_dni}
-                              ficha={a.ficha}
-                              detalle={a.detalle}
-                              onSelectFicha={onSelectFicha}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {condicionesEnCero > 0 && (
-              <button
-                type="button"
-                className="attend-toggle cond-more"
-                aria-expanded={verTodasCondiciones}
-                onClick={() => setVerTodasCondiciones((v) => !v)}
-              >
-                {verTodasCondiciones
-                  ? 'Ocultar las que no tienen casos'
-                  : `Ver también las ${condicionesEnCero} sin casos`}
-                <ChevronDown size={18} aria-hidden="true" />
-              </button>
-            )}
-          </Seccion>
-
           {/* ==================== DISTRIBUCIONES ==================== */}
           <div className="stats-grid">
+            <Seccion
+              titulo="Nenes y nenas"
+              isMobile={isMobileView}
+              nota={
+                s.sexo.sin_dato > 0
+                  ? `${s.sexo.sin_dato} ${plural(s.sexo.sin_dato, 'ficha se cargó', 'fichas se cargaron')} antes de que el formulario lo preguntara.`
+                  : undefined
+              }
+            >
+              <ListaBarras items={s.sexoBarras} total={s.total} />
+            </Seccion>
             <Seccion
               titulo="Revisión médica"
               isMobile={isMobileView}
@@ -508,6 +462,45 @@ export default function EstadisticasPanel({
             )}
           </Seccion>
 
+          {/* ==================== CONDICIONES DE SALUD ==================== */}
+          <Seccion
+            titulo="Chicos con condiciones de salud"
+            isMobile={isMobileView}
+            nota={
+              s.conCondicion.length === 0
+                ? undefined
+                : `${s.conCondicion.length} de ${s.total} ${plural(s.total, 'chico', 'chicos')} (${pct(s.conCondicion.length, s.total)}%): ${s.unaCondicion} con una condición y ${s.variasCondiciones} con dos o más.`
+            }
+          >
+            {condicionesVisibles.length === 0 ? (
+              <p className="attend-ok" style={{ marginTop: 14 }}>
+                <Check size={18} aria-hidden="true" /> Ningún chico tiene condiciones de salud declaradas.
+              </p>
+            ) : (
+              <ListaBarras
+                items={condicionesVisibles.map((c) => ({
+                  label: c.label,
+                  value: c.afectados.length,
+                  muted: c.afectados.length === 0
+                }))}
+                total={s.total}
+              />
+            )}
+            {condicionesEnCero > 0 && (
+              <button
+                type="button"
+                className="attend-toggle cond-more"
+                aria-expanded={verTodasCondiciones}
+                onClick={() => setVerTodasCondiciones((v) => !v)}
+              >
+                {verTodasCondiciones
+                  ? 'Ocultar las que no tienen casos'
+                  : `Ver también las ${condicionesEnCero} sin casos`}
+                <ChevronDown size={18} aria-hidden="true" />
+              </button>
+            )}
+          </Seccion>
+
           {/* ==================== COMPARACIÓN ==================== */}
           {s.porColonia.length > 0 && (
             <Seccion
@@ -528,6 +521,14 @@ export default function EstadisticasPanel({
                         <div>
                           <dt>Inscriptos</dt>
                           <dd>{c.total}</dd>
+                        </div>
+                        <div>
+                          <dt>Nenes</dt>
+                          <dd>{c.nenes}</dd>
+                        </div>
+                        <div>
+                          <dt>Nenas</dt>
+                          <dd>{c.nenas}</dd>
                         </div>
                         <div>
                           <dt>Con condiciones de salud</dt>
@@ -554,6 +555,8 @@ export default function EstadisticasPanel({
                       <tr>
                         <th scope="col">Colonia</th>
                         <th scope="col" className="num">Inscriptos</th>
+                        <th scope="col" className="num">Nenes</th>
+                        <th scope="col" className="num">Nenas</th>
                         <th scope="col" className="num">Con condiciones de salud</th>
                         <th scope="col" className="num">Con obra social</th>
                         <th scope="col" className="num">Fichas firmadas</th>
@@ -573,6 +576,8 @@ export default function EstadisticasPanel({
                           <td className="num">
                             <b>{c.total}</b> <span className="muted">({pct(c.total, inscripciones.length)}%)</span>
                           </td>
+                          <td className="num">{c.nenes}</td>
+                          <td className="num">{c.nenas}</td>
                           <td className="num">
                             {c.conCondicion} <span className="muted">({pct(c.conCondicion, c.total)}%)</span>
                           </td>

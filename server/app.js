@@ -483,7 +483,7 @@ app.get('/api/inscripciones', authMiddleware, requireSeccion('fichas', 'dashboar
       n.apellido_nombre as nino_nombre, n.dni as nino_dni, n.fecha_nacimiento, n.edad,
       n.domicilio, n.tiene_obra_social, n.obra_social_nombre, n.esquema_vacunacion,
       n.telefono_nino, n.presion_arterial, n.presion_alta, n.presion_baja,
-      n.peso, n.talla, n.imc, n.circunferencia_cintura,
+      n.peso, n.talla, n.imc, n.circunferencia_cintura, n.sexo,
       p.apellido_nombre as padre_nombre, p.parentesco, p.dni as padre_dni,
       p.telefono as padre_telefono, p.whatsapp as padre_whatsapp, p.email as padre_email,
       p.contacto_urgencia,
@@ -613,8 +613,8 @@ app.post('/api/inscripciones', inscripcionLimiter, (req, res) => {
     `INSERT INTO datos_nino (
       inscripcion_id, apellido_nombre, dni, fecha_nacimiento, edad, domicilio,
       tiene_obra_social, obra_social_nombre, esquema_vacunacion, telefono_nino,
-      presion_arterial, presion_alta, presion_baja, peso, talla, imc, circunferencia_cintura
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      presion_arterial, presion_alta, presion_baja, peso, talla, imc, circunferencia_cintura, sexo
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       inscripcionId,
       nino.apellido_nombre.trim(),
@@ -632,7 +632,8 @@ app.post('/api/inscripciones', inscripcionLimiter, (req, res) => {
       nino.peso || '',
       nino.talla || '',
       nino.imc || '',
-      nino.circunferencia_cintura || ''
+      nino.circunferencia_cintura || '',
+      nino.sexo === 'M' || nino.sexo === 'F' ? nino.sexo : null
     ]
   );
 

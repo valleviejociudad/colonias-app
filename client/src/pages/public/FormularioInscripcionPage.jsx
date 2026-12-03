@@ -143,6 +143,7 @@ export default function FormularioInscripcionPage() {
   const [nino, setNino] = useState({
     dni: '',
     apellido_nombre: '',
+    sexo: '',
     fecha_nacimiento: '',
     edad: '',
     domicilio: '',
@@ -804,6 +805,17 @@ export default function FormularioInscripcionPage() {
                       onChange={(e) => setNino({ ...nino, apellido_nombre: e.target.value })}
                       required
                     />
+                  </Pregunta>
+
+                  <Pregunta field="sexo" title="¿Es nene o nena?" required error={errores.sexo}>
+                    <div className="gf-options">
+                      <Opcion name="sexo" required checked={nino.sexo === 'M'} onChange={() => setNino({ ...nino, sexo: 'M' })}>
+                        Nene
+                      </Opcion>
+                      <Opcion name="sexo" required checked={nino.sexo === 'F'} onChange={() => setNino({ ...nino, sexo: 'F' })}>
+                        Nena
+                      </Opcion>
+                    </div>
                   </Pregunta>
 
                   <Pregunta field="nacimiento" htmlFor="nacimiento" title="Fecha de nacimiento" required error={errores.nacimiento}>

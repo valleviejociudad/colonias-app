@@ -278,6 +278,12 @@ async function initDatabase() {
     dbInstance.run('ALTER TABLE datos_padre ADD COLUMN acepta_whatsapp INTEGER');
   }
 
+  // Migración: sexo del niño ('M' nene, 'F' nena). NULL = inscripción anterior, no se preguntó.
+  const colsNino = queryAll('PRAGMA table_info(datos_nino)').map((c) => c.name);
+  if (!colsNino.includes('sexo')) {
+    dbInstance.run('ALTER TABLE datos_nino ADD COLUMN sexo TEXT');
+  }
+
   // Nombres cortos de las localidades (solo cambia los nombres largos originales; si alguien los editó, no se tocan)
   const NOMBRES_CORTOS = [
     ['Predio de UTHGRA', 'UTHGRA', 'Predio Recreativo y Deportivo UTHGRA'],
