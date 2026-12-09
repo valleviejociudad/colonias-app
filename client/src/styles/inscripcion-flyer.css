@@ -1,0 +1,418 @@
+/* ==========================================================================
+ * Formulario de inscripción con la estética del flyer "Colonias de Verano 2027"
+ * (la misma de la cuenta regresiva: agua turquesa, dibujos a mano, stickers de
+ * papel, rosa y azul, letras Fredoka y Dosis).
+ * Todo va dentro de .insc-flyer: el resto de la app conserva su diseño.
+ * ========================================================================== */
+
+.insc-flyer {
+  /* Paleta del flyer */
+  --fl-agua: #13bfca;
+  --fl-agua-2: #0fb3c0;
+  --fl-rosa: #ff1a5e;
+  --fl-rosa-fuerte: #e0104d;   /* rosa para texto y botones: contraste suficiente sobre blanco */
+  --fl-rosa-sombra: #ad0a3a;
+  --fl-rosa-claro: #ffeaf1;
+  --fl-azul: #1d97df;
+  --fl-azul-fuerte: #0a71ad;   /* azul para marcas y texto chico */
+  --fl-azul-claro: #e4f4fd;
+  --fl-papel: #fbfefe;
+  --fl-tinta: #053f49;         /* texto chico sobre el turquesa */
+  --fl-ring: 0 0 0 5px rgba(255, 255, 255, 0.72);
+  --fl-sombra: 0 10px 24px rgba(0, 70, 90, 0.2);
+  --fl-font: 'Fredoka', 'Figtree', system-ui, sans-serif;
+  --fl-num: 'Dosis', 'Fredoka', sans-serif;
+  --cr-trazo: rgba(255, 255, 255, 0.2);
+
+  /* Los colores del diseño viejo se reemplazan por los del flyer en todo el formulario */
+  --pool: var(--fl-azul-fuerte);
+  --pool-hover: #08629a;
+  --pool-2: var(--fl-azul);
+  --pool-ink: #064a73;
+  --pool-wash: var(--fl-azul-claro);
+  --pool-wash-2: #effafe;
+  --ink: #0e3640;
+  --ink-2: #355a63;
+  --ink-3: #557279;
+  --line: #d4eef1;
+  --line-strong: #a6d8de;
+  --surface-2: #f3fbfc;
+  --danger: #d0083e;
+  --danger-wash: var(--fl-rosa-claro);
+  --font-display: var(--fl-font);
+  --buoy-red: var(--fl-rosa);
+  --buoy-yellow: var(--fl-azul);
+
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  background: radial-gradient(120% 80% at 50% 30%, var(--fl-agua) 0%, var(--fl-agua-2) 100%);
+  font-family: var(--fl-font);
+  font-weight: 500;
+  color: var(--ink);
+}
+.insc-flyer h1,
+.insc-flyer h2,
+.insc-flyer h3,
+.insc-flyer .font-display { font-family: var(--fl-font); letter-spacing: -0.005em; }
+.insc-flyer input,
+.insc-flyer textarea,
+.insc-flyer select,
+.insc-flyer button { font-family: var(--fl-font); }
+.insc-flyer strong,
+.insc-flyer b { font-weight: 700; }
+
+/* Fondo fijo con los dibujos: quedan quietos mientras se baja por el formulario */
+.fl-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(120% 80% at 50% 40%, var(--fl-agua) 0%, var(--fl-agua-2) 100%);
+}
+.fl-fondo .cr-doodles { opacity: 0.75; }
+
+/* ---------- Cabecera con el logo ---------- */
+.fl-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  padding: max(22px, calc(env(safe-area-inset-top, 0px) + 14px)) 16px 12px;
+}
+.fl-head img {
+  display: block;
+  width: min(80vw, 420px);
+  height: auto;
+  filter: drop-shadow(0 10px 18px rgba(0, 70, 90, 0.18));
+  animation: cr-respirar 4.5s ease-in-out 1.2s infinite;
+}
+
+.insc-flyer .gf-container {
+  position: relative;
+  z-index: 1;
+  gap: 18px;
+  margin-top: 0;
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+/* ==========================================================================
+ * Tarjetas: stickers de papel
+ * ========================================================================== */
+.insc-flyer .gf-card,
+.insc-flyer .gf-q {
+  border-radius: 22px;
+  background: var(--fl-papel);
+  box-shadow: var(--fl-ring), var(--fl-sombra);
+}
+.insc-flyer .gf-q { padding: 22px 22px 24px; }
+.insc-flyer .gf-q::before { display: none; }  /* sin la barrita de foco de Google Forms */
+.insc-flyer .gf-q:focus-within { box-shadow: 0 0 0 5px #fff, 0 0 0 8px rgba(29, 151, 223, 0.55), 0 14px 30px rgba(0, 70, 90, 0.24); }
+.insc-flyer .gf-q.has-error { box-shadow: 0 0 0 5px #fff, 0 0 0 8px var(--fl-rosa), var(--fl-sombra); }
+
+/* Tarjeta de título: papel arrugado, apenas torcida, como el título del flyer */
+.insc-flyer .gf-title-card {
+  border-top: none;
+  padding-top: 24px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #fff 0%, #f2f2f2 100%);
+  transform: rotate(-0.6deg);
+}
+.insc-flyer .gf-title-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018' numOctaves='4' seed='7'/%3E%3CfeDiffuseLighting lighting-color='%23fff' surfaceScale='2.4'%3E%3CfeDistantLight azimuth='45' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+  background-size: 260px 260px;
+  mix-blend-mode: multiply;
+  opacity: 0.3;
+  pointer-events: none;
+}
+.insc-flyer .gf-title-card > * { position: relative; }
+.insc-flyer .gf-title-card h1 {
+  font-weight: 700;
+  font-size: clamp(1.6rem, 6vw, 2.15rem);
+  line-height: 1.12;
+  color: var(--fl-rosa-fuerte);
+}
+.insc-flyer .gf-title-card .gf-desc { font-size: 1.05rem; color: var(--ink-2); }
+.insc-flyer .gf-required-note {
+  border-top: 2px dashed var(--line);
+  color: var(--fl-rosa-fuerte);
+  font-weight: 600;
+}
+.insc-flyer .gf-desc { line-height: 1.5; }
+
+/* ---------- Cabecera de cada paso: etiqueta pegada como el "de" ---------- */
+.insc-flyer .gf-section-head {
+  background: transparent;
+  padding: 2px 0 14px;
+  border-radius: 0;
+}
+.insc-flyer .gf-section-head h2 {
+  display: inline-flex;
+  padding: 8px 18px 8px 10px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--fl-rosa-fuerte);
+  font-weight: 700;
+  font-size: clamp(1.25rem, 5vw, 1.5rem);
+  box-shadow: var(--fl-ring), 0 6px 14px rgba(0, 70, 90, 0.2);
+  transform: rotate(-1.2deg);
+}
+.insc-flyer .gf-section-head .lane-no {
+  background: var(--fl-azul);
+  color: #fff;
+  border-radius: 12px;
+  font: 800 20px/1 var(--fl-num);
+  transform: rotate(3deg);
+}
+.insc-flyer .gf-section-head + .gf-card { border-radius: 22px; }
+.insc-flyer .gf-section-card .gf-desc { color: var(--ink-2); font-size: 1.02rem; }
+
+/* ==========================================================================
+ * Preguntas
+ * ========================================================================== */
+.insc-flyer .gf-q-title {
+  font: 600 1.14rem/1.32 var(--fl-font);
+  color: var(--ink);
+  letter-spacing: 0;
+}
+.insc-flyer .gf-q-title .req { color: var(--fl-rosa-fuerte); }
+.insc-flyer .gf-q-help { color: var(--ink-3); font-size: 0.95rem; line-height: 1.45; }
+.insc-flyer .gf-error { color: var(--danger); font-weight: 600; }
+
+/* Campos de texto: cajita de papel redondeada (en vez del subrayado de Google Forms) */
+.insc-flyer .gf-input,
+.insc-flyer .gf-textarea,
+.insc-flyer .gf-select {
+  margin-top: 14px;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 2px solid var(--line-strong);
+  border-radius: 16px;
+  background: #fff;
+  font: 500 1.06rem/1.3 var(--fl-font);
+  color: var(--ink);
+  box-shadow: inset 0 2px 0 rgba(0, 70, 90, 0.04);
+  transition: border-color 160ms ease, box-shadow 200ms ease;
+}
+.insc-flyer .gf-select { padding-right: 44px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%230a71ad' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; }
+.insc-flyer .gf-textarea { min-height: 96px; line-height: 1.5; }
+.insc-flyer .gf-input::placeholder,
+.insc-flyer .gf-textarea::placeholder { color: #8aa5aa; }
+.insc-flyer .gf-input:focus,
+.insc-flyer .gf-textarea:focus,
+.insc-flyer .gf-select:focus {
+  border-color: var(--fl-azul);
+  box-shadow: 0 0 0 4px rgba(29, 151, 223, 0.2);
+  background-size: auto;
+}
+.insc-flyer .gf-select:focus { background-size: 20px 20px; }
+.insc-flyer .gf-q.has-error .gf-input,
+.insc-flyer .gf-q.has-error .gf-textarea { border-color: var(--fl-rosa); }
+.insc-flyer .gf-input[type="date"] { max-width: 260px; }
+.insc-flyer .gf-input[type="number"] { padding-left: 14px; padding-right: 10px; }
+.insc-flyer .gf-grid-detail .gf-input { background-color: #fff; }
+
+/* Opciones (radio y casillas): fichitas de papel que se marcan en azul */
+.insc-flyer .gf-options { gap: 8px; margin-top: 14px; }
+.insc-flyer .gf-options.inline { gap: 8px 10px; }
+.insc-flyer .gf-option {
+  margin-left: 0;
+  min-height: 54px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: #fff;
+  align-items: center;
+  font-size: 1.06rem;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 140ms ease;
+}
+.insc-flyer .gf-options.inline .gf-option { min-width: 120px; }
+.insc-flyer .gf-option .opt-main { padding-top: 0; }
+.insc-flyer .gf-option:hover { border-color: var(--line-strong); }
+.insc-flyer .gf-option:active { transform: scale(0.985); background: #fff; }
+.insc-flyer .gf-option:has(input:checked) { border-color: var(--fl-azul); background: var(--fl-azul-claro); }
+.insc-flyer .gf-option.danger:has(input:checked) { border-color: var(--fl-rosa); background: var(--fl-rosa-claro); }
+.insc-flyer .gf-option .dot,
+.insc-flyer .gf-option .box { border: 2.5px solid #8fc4cc; background: #fff; }
+.insc-flyer .gf-option .box { border-radius: 8px; }
+.insc-flyer .gf-option .dot::after { background: var(--fl-azul); }
+.insc-flyer .gf-option input:checked + .dot { border-color: var(--fl-azul); }
+.insc-flyer .gf-option input:checked + .box { background: var(--fl-azul); border-color: var(--fl-azul); color: #fff; }
+.insc-flyer .gf-option.danger input:checked + .dot { border-color: var(--fl-rosa); }
+.insc-flyer .gf-option.danger input:checked + .dot::after { background: var(--fl-rosa); }
+.insc-flyer .gf-option .opt-sub { color: var(--ink-3); font-size: 0.9rem; }
+
+/* Cuadrícula Sí / No de enfermedades */
+.insc-flyer .gf-grid {
+  margin-top: 16px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.insc-flyer .gf-grid-head {
+  padding: 10px 0;
+  background: var(--fl-azul);
+  color: #fff;
+  font: 700 1rem var(--fl-font);
+}
+.insc-flyer .gf-grid-row { border-top: 2px solid var(--line); padding: 4px 0; }
+.insc-flyer .gf-grid-head + .gf-grid-row { border-top: 0; }
+.insc-flyer .gf-grid-row:nth-child(even) { background: #f4fbfc; }
+.insc-flyer .gf-grid-row.is-si { background: var(--fl-rosa-claro); }
+.insc-flyer .gf-grid-label { padding-left: 14px; font-weight: 600; }
+.insc-flyer .gf-grid-label small { font-weight: 500; }
+.insc-flyer .gf-grid-cell .dot { width: 26px; height: 26px; border: 2.5px solid #8fc4cc; background: #fff; }
+.insc-flyer .gf-grid-cell input:checked + .dot { border-color: var(--fl-azul); }
+.insc-flyer .gf-grid-cell .dot::after { background: var(--fl-azul); }
+.insc-flyer .gf-grid-cell.si input:checked + .dot { border-color: var(--fl-rosa); }
+.insc-flyer .gf-grid-cell.si .dot::after { background: var(--fl-rosa); }
+.insc-flyer .gf-grid-detail { padding: 0 14px 12px; }
+
+/* IMC calculado */
+.fl-imc { padding-top: 10px; font: 800 1.7rem/1 var(--fl-num); color: var(--fl-rosa-fuerte); }
+.fl-imc.is-vacio { color: var(--line-strong); }
+
+/* Cargando colonias */
+.insc-flyer .skeleton { border-radius: 16px; background: linear-gradient(90deg, #e6f6f8 0%, #f7fdfd 50%, #e6f6f8 100%) 0 0 / 200% 100%; }
+
+/* ==========================================================================
+ * Botones y avance
+ * ========================================================================== */
+.insc-flyer .md3-btn { font-family: var(--fl-font); font-weight: 600; letter-spacing: 0.01em; }
+.insc-flyer .md3-btn-filled {
+  background: var(--fl-rosa-fuerte);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--fl-rosa-sombra), 0 10px 18px rgba(120, 0, 40, 0.22);
+}
+.insc-flyer .md3-btn-filled:hover:not(:disabled) { background: #cf0c46; }
+.insc-flyer .md3-btn-filled:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--fl-rosa-sombra), 0 4px 10px rgba(120, 0, 40, 0.2);
+}
+.insc-flyer .md3-btn-outlined,
+.insc-flyer .md3-btn-tonal {
+  background: #fff;
+  color: var(--fl-azul-fuerte);
+  box-shadow: inset 0 0 0 2px var(--line), 0 4px 0 rgba(0, 70, 90, 0.16);
+}
+.insc-flyer .md3-btn-outlined:active:not(:disabled),
+.insc-flyer .md3-btn-tonal:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 2px var(--line), 0 1px 0 rgba(0, 70, 90, 0.16);
+}
+.insc-flyer .md3-btn-text { color: var(--fl-azul-fuerte); }
+
+/* Avance: pelotitas de papel en vez de las boyas del andarivel */
+.insc-flyer .gf-progress-label { color: var(--fl-tinta); font: 700 0.98rem var(--fl-font); }
+.insc-flyer .lane-rope { gap: 5px; }
+.insc-flyer .lane-rope::before { display: none; }
+.insc-flyer .buoy {
+  height: 12px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 2px rgba(0, 70, 90, 0.12);
+}
+.insc-flyer .buoy.on:nth-child(odd),
+.insc-flyer .buoy.on:nth-child(even) { background: #fff; box-shadow: 0 2px 0 rgba(0, 70, 90, 0.15); }
+.insc-flyer .buoy.on:nth-child(4n + 1),
+.insc-flyer .buoy.on:nth-child(4n + 2) { background: var(--fl-rosa); }
+
+/* ==========================================================================
+ * Avisos
+ * ========================================================================== */
+.insc-flyer .notice,
+.insc-flyer .aviso-banner {
+  border-radius: 18px;
+  box-shadow: var(--fl-ring), 0 6px 14px rgba(0, 70, 90, 0.16);
+  font-weight: 500;
+}
+.insc-flyer .notice:not(.warn):not(.danger):not(.ok) { background: var(--fl-papel); color: var(--ink); }
+.insc-flyer .notice:not(.warn):not(.danger):not(.ok) svg { color: var(--fl-azul); }
+.insc-flyer .notice.danger { background: var(--fl-rosa-claro); color: #6d0624; }
+.insc-flyer .notice.danger svg { color: var(--fl-rosa-fuerte); }
+.insc-flyer .gf-q .notice { box-shadow: none; border: 2px solid rgba(0, 0, 0, 0.04); }
+.insc-flyer .aviso-banner h2,
+.insc-flyer .aviso-banner h3 { font-family: var(--fl-font); }
+
+/* ---------- Texto sobre el turquesa ---------- */
+.insc-flyer .gf-footer-note { color: var(--fl-tinta); font-weight: 600; }
+.fl-link-coord {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--fl-tinta);
+}
+
+/* ---------- Logos de abajo (como en la cuenta regresiva) ---------- */
+.fl-logos { margin: 18px 0 8px; }
+
+/* ==========================================================================
+ * Pantalla de "¡Listo!"
+ * ========================================================================== */
+.fl-ok-head { display: flex; align-items: center; gap: 14px; }
+.fl-ok-head h1 { font-size: clamp(1.5rem, 5vw, 1.95rem); }
+.fl-ok-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: var(--fl-azul);
+  color: #fff;
+  box-shadow: 0 0 0 4px #fff, 0 6px 14px rgba(0, 70, 90, 0.22);
+}
+.fl-nro-ficha {
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  border: 2px dashed var(--line-strong);
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fl-nro-ficha-label { color: var(--ink-2); font-weight: 600; }
+.fl-nro-ficha-valor {
+  display: inline-block;
+  padding: 2px 14px 4px;
+  border-radius: 12px;
+  background: var(--fl-rosa-claro);
+  font: 800 2.1rem/1.1 var(--fl-num);
+  color: var(--fl-rosa-fuerte);
+  transform: rotate(-2deg);
+}
+.fl-link-privado { margin-top: 6px; font-size: 0.95rem; color: var(--ink-2); word-break: break-all; }
+.insc-flyer .comunidad-card { border-radius: 18px; }
+.insc-flyer .comunidad-card h2 { font-family: var(--fl-font); font-weight: 700; }
+.fl-separador {
+  margin: 22px 0 18px;
+  height: 10px;
+  background:
+    radial-gradient(circle at 5px 5px, var(--fl-rosa) 4.5px, transparent 5px) 0 0 / 28px 10px repeat-x,
+    radial-gradient(circle at 19px 5px, var(--fl-azul) 4.5px, transparent 5px) 0 0 / 28px 10px repeat-x;
+}
+
+/* ==========================================================================
+ * Movimiento e impresión
+ * ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .insc-flyer .fl-fondo *,
+  .insc-flyer .fl-head img { animation: none !important; }
+  .insc-flyer .cr-burbuja { display: none; }
+}
+.insc-flyer.is-still .cr-burbuja { display: none; }
+
+/* Al imprimir la ficha: sin fondo, sin dibujos y con las letras de siempre */
+@media print {
+  .insc-flyer { background: none; min-height: 0; font-family: inherit; }
+  .fl-fondo, .fl-head, .fl-logos { display: none !important; }
+}

@@ -144,19 +144,10 @@ function Unidad({ valor, label, giro, reduceMotion }) {
   );
 }
 
-/* ---------- Página ---------- */
+/* ---------- Fondo del flyer (también lo usa el formulario de inscripción) ---------- */
 
-export default function CuentaRegresivaPage({ fechaApertura }) {
-  const reduceMotion = useReducedMotion();
-  const objetivo = useMemo(() => instanteApertura(fechaApertura), [fechaApertura]);
-  const [ahora, setAhora] = useState(() => Date.now());
-
-  useEffect(() => {
-    const id = setInterval(() => setAhora(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  // Barra de estado y fondo del celular del mismo turquesa que la página
+// Barra de estado y fondo del celular del mismo turquesa que la página
+export function useFondoTurquesa() {
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     const antes = meta?.getAttribute('content');
@@ -168,24 +159,22 @@ export default function CuentaRegresivaPage({ fechaApertura }) {
       document.documentElement.style.background = fondoAntes;
     };
   }, []);
+}
 
-  const falta = objetivo - ahora;
-  const llego = !Number.isFinite(objetivo) || falta <= 0;
-  const p = partes(falta);
-
+export function FondoFlyer({ cantidadBurbujas = 14 }) {
   const burbujas = useMemo(
     () =>
-      Array.from({ length: 14 }, (_, i) => ({
+      Array.from({ length: cantidadBurbujas }, (_, i) => ({
         left: `${(i * 73) % 100}%`,
         size: 6 + ((i * 37) % 16),
         delay: (i * 1.7) % 12,
         dur: 11 + ((i * 5) % 9)
       })),
-    []
+    [cantidadBurbujas]
   );
 
   return (
-    <div className={`cr-page${reduceMotion ? ' is-still' : ''}`}>
+    <>
       {/* Textura de papel y pintitas */}
       <div className="cr-grain" aria-hidden="true" />
 
@@ -217,6 +206,32 @@ export default function CuentaRegresivaPage({ fechaApertura }) {
           />
         ))}
       </div>
+    </>
+  );
+}
+
+/* ---------- Página ---------- */
+
+export default function CuentaRegresivaPage({ fechaApertura }) {
+  const reduceMotion = useReducedMotion();
+  const objetivo = useMemo(() => instanteApertura(fechaApertura), [fechaApertura]);
+  const [ahora, setAhora] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setAhora(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  useFondoTurquesa();
+
+  const falta = objetivo - ahora;
+  const llego = !Number.isFinite(objetivo) || falta <= 0;
+  const p = partes(falta);
+
+
+  return (
+    <div className={`cr-page${reduceMotion ? ' is-still' : ''}`}>
+      <FondoFlyer />
 
       <main className="cr-main">
         <motion.h1

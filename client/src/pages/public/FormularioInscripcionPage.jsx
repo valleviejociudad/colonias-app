@@ -21,6 +21,8 @@ import ComunidadWhatsAppCard from '../../components/ui/ComunidadWhatsAppCard';
 import { normalizarCelular, MSG_CELULAR } from '../../utils/celular';
 import { API_BASE, BASE_PATH, asset } from '../../config';
 import { useAuth } from '../../context/AuthContext';
+import { FondoFlyer, useFondoTurquesa } from './CuentaRegresivaPage';
+import '../../styles/inscripcion-flyer.css';
 
 const PATOLOGIAS_FORM = [
   { key: 'alergias', label: 'Alergias', hint: 'medicamentos, insectos, alimentos, polen' },
@@ -399,10 +401,8 @@ export default function FormularioInscripcionPage() {
   /* ---------- Pantalla de éxito ---------- */
   if (fichaCreada) {
     return (
-      <div className="gf-page-wrapper">
-        <div className="gf-water no-print">
-          <WaterLogos />
-        </div>
+      <div className={`gf-page-wrapper insc-flyer${reduceMotion ? ' is-still' : ''}`}>
+        <FlyerCabecera reduceMotion={reduceMotion} />
         <div className="gf-container" style={{ maxWidth: '1160px' }}>
           <motion.div
             className="gf-card gf-title-card no-print"
@@ -411,25 +411,16 @@ export default function FormularioInscripcionPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div className="fl-ok-head">
               <motion.div
-                initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
+                className="fl-ok-icon"
+                initial={reduceMotion ? false : { scale: 0.6, opacity: 0, rotate: -12 }}
+                animate={{ scale: 1, opacity: 1, rotate: -6 }}
                 transition={{ type: 'spring', duration: 0.5, bounce: 0.35, delay: 0.15 }}
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: '50%',
-                  background: 'var(--ok-wash)',
-                  color: 'var(--ok)',
-                  display: 'grid',
-                  placeItems: 'center',
-                  flexShrink: 0
-                }}
               >
                 <CheckCircle2 size={32} />
               </motion.div>
-              <h1 style={{ fontSize: 'clamp(1.5rem, 5vw, 1.9rem)' }}>¡Listo! La inscripción quedó registrada</h1>
+              <h1>¡Listo! La inscripción quedó registrada</h1>
             </div>
 
             <p className="gf-desc" style={{ marginTop: 16 }}>
@@ -437,23 +428,9 @@ export default function FormularioInscripcionPage() {
               <strong>{fichaCreada.colonia_nombre}</strong>.
             </p>
 
-            <div
-              style={{
-                marginTop: 18,
-                padding: '16px 18px',
-                borderRadius: 'var(--r-md)',
-                background: 'var(--pool-wash-2)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
-                flexWrap: 'wrap'
-              }}
-            >
-              <span style={{ color: 'var(--ink-2)', fontSize: '1rem' }}>Número de ficha</span>
-              <span className="font-display" style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--pool-ink)' }}>
-                {fichaCreada.nro_ficha}
-              </span>
+            <div className="fl-nro-ficha">
+              <span className="fl-nro-ficha-label">Número de ficha</span>
+              <span className="fl-nro-ficha-valor">{fichaCreada.nro_ficha}</span>
             </div>
 
             <ComunidadWhatsAppCard style={{ marginTop: 18 }} />
@@ -461,7 +438,7 @@ export default function FormularioInscripcionPage() {
             {linkPrivado && (
               <div style={{ marginTop: 16 }}>
                 <p style={{ fontWeight: 700 }}>Guardá este link para volver a ver la ficha:</p>
-                <p style={{ marginTop: 6, fontSize: '0.95rem', color: 'var(--ink-2)', wordBreak: 'break-all' }}>
+                <p className="fl-link-privado">
                   <a href={linkPrivado}>{linkPrivado}</a>
                 </p>
                 <button type="button" className="md3-btn md3-btn-tonal" style={{ marginTop: 10 }} onClick={copiarLink}>
@@ -471,7 +448,7 @@ export default function FormularioInscripcionPage() {
               </div>
             )}
 
-            <div className="lane-divider" style={{ margin: '22px 0 18px' }} />
+            <div className="fl-separador" aria-hidden="true" />
 
             <button type="button" className="md3-btn md3-btn-filled md3-btn-big" onClick={() => window.location.reload()}>
               <UserPlus size={20} /> Inscribir a otro hijo/a
@@ -479,6 +456,7 @@ export default function FormularioInscripcionPage() {
           </motion.div>
 
           <FichaMedicaVerticalView ficha={fichaCreada} showBackButton={false} hideAdminToolbar={true} />
+          <FlyerLogos />
         </div>
       </div>
     );
@@ -492,10 +470,8 @@ export default function FormularioInscripcionPage() {
   };
 
   return (
-    <div className="gf-page-wrapper">
-      <div className="gf-water no-print">
-        <WaterLogos />
-      </div>
+    <div className={`gf-page-wrapper insc-flyer${reduceMotion ? ' is-still' : ''}`}>
+      <FlyerCabecera reduceMotion={reduceMotion} />
 
       <div className="gf-container">
         {/* Tarjeta de título */}
@@ -945,7 +921,7 @@ export default function FormularioInscripcionPage() {
                       <NumeroCorto id="talla" label="Altura (cm)" step="0.5" value={nino.talla} onChange={(v) => setNino({ ...nino, talla: v })} />
                       <div style={{ marginTop: 14 }}>
                         <span className="gf-q-help" style={{ marginTop: 0 }}>IMC</span>
-                        <div className="font-display" style={{ fontSize: '1.4rem', fontWeight: 800, color: nino.imc ? 'var(--pool-ink)' : 'var(--line-strong)', paddingTop: 6 }}>
+                        <div className={`fl-imc${nino.imc ? '' : ' is-vacio'}`}>
                           {nino.imc || '—'}
                         </div>
                       </div>
@@ -1200,10 +1176,11 @@ export default function FormularioInscripcionPage() {
           Formulario oficial de la Municipalidad de Valle Viejo · No necesitás crear una cuenta
         </p>
         <p className="gf-footer-note" style={{ paddingTop: 0 }}>
-          <Link to="/login" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, color: 'var(--ink-3)' }}>
+          <Link to="/login" className="fl-link-coord">
             <Lock size={14} /> Ingreso para coordinadores
           </Link>
         </p>
+        <FlyerLogos />
       </div>
     </div>
   );
@@ -1231,13 +1208,34 @@ function NumeroCorto({ id, label, value, onChange, step }) {
   );
 }
 
-function WaterLogos() {
+// Cabecera y pie con el estilo del flyer "Colonias de Verano 2027" (igual que la cuenta regresiva)
+function FlyerCabecera({ reduceMotion }) {
+  useFondoTurquesa();
   return (
-    <div className="gf-water-logos">
-      <span className="logo-chip"><img src={asset('logodeporte.png')} alt="Deporte Valle Viejo" /></span>
-      <span className="logo-chip">
-        <img src={asset('logovalleviejociudad.png')} alt="Municipalidad de Valle Viejo" />
-      </span>
-    </div>
+    <>
+      <div className="fl-fondo no-print" aria-hidden="true">
+        <FondoFlyer cantidadBurbujas={8} />
+      </div>
+      <header className="fl-head no-print">
+        <motion.img
+          src={asset('coloniaslogo2027-web.png')}
+          alt="Colonias de Verano 2027"
+          width="1200"
+          height="688"
+          initial={reduceMotion ? false : { opacity: 0, scale: 0.6, rotate: -8 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 180, damping: 13 }}
+        />
+      </header>
+    </>
+  );
+}
+
+function FlyerLogos() {
+  return (
+    <footer className="cr-logos fl-logos no-print">
+      <img src={asset('cuenta-regresiva/valle-viejo.png')} alt="Valle Viejo Ciudad" className="cr-logo-vv" width="520" height="333" />
+      <img src={asset('cuenta-regresiva/susana.png')} alt="Susana" className="cr-logo-susana" width="700" height="279" />
+    </footer>
   );
 }
