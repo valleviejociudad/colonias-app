@@ -304,7 +304,7 @@ export default function AdminDashboardPage() {
       <aside className="app-navigation-rail no-print">
         <div className="app-nav-header">
           <div className="logo-plate">
-            <img src={asset('logocolonias.png')} alt="Colonias de Verano" style={{ height: 52, width: 'auto', display: 'block' }} />
+            <img src={asset('coloniaslogo2027-web.png')} alt="Colonias de Verano" style={{ height: 52, width: 'auto', display: 'block' }} />
           </div>
         </div>
 
@@ -382,7 +382,7 @@ export default function AdminDashboardPage() {
             <>
               <div className="logo-row">
                 <span className="plate">
-                  <img src={asset('logocolonias.png')} alt="Colonias de Verano" style={{ height: 32, width: 'auto', display: 'block' }} />
+                  <img src={asset('coloniaslogo2027-web.png')} alt="Colonias de Verano" style={{ height: 32, width: 'auto', display: 'block' }} />
                 </span>
               </div>
               <div style={{ textAlign: 'right', minWidth: 0 }}>

@@ -1,7 +1,7 @@
-const CACHE_NAME = 'colonias-vv-v24';
+const CACHE_NAME = 'colonias-vv-v25';
 // El SW vive en /colonias/sw.js, así que su scope es /colonias/. Todo se resuelve contra el scope.
 const SCOPE = self.registration.scope;
-const STATIC_ASSETS = ['', 'index.html', 'manifest.json', 'favicon.ico', 'favicon-32.png', 'icon-192.png']
+const STATIC_ASSETS = ['', 'index.html', 'manifest.json', 'favicon.ico', 'favicon-32.png', 'icon-192.png', 'coloniaslogo2027-web.png']
   .map((p) => SCOPE + p);
 
 self.addEventListener('install', (event) => {

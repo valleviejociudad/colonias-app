@@ -47,7 +47,7 @@ export default function LoginPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
       >
-        <img src={asset('logocolonias.png')} alt="Colonias de Verano" className="login-logo" />
+        <img src={asset('coloniaslogo2027-web.png')} alt="Colonias de Verano" className="login-logo" />
         <h1 style={{ fontSize: '1.6rem', fontWeight: 800, textAlign: 'center' }}>Panel de coordinación</h1>
         <p style={{ textAlign: 'center', color: 'var(--ink-2)', marginTop: 6 }}>
           Ingresá con tu correo o usuario y tu contraseña municipal.

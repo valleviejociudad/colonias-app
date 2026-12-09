@@ -43,7 +43,7 @@ Reemplaza la planilla oficial de ficha médica que hasta ahora se llenaba **a ma
 
 ## Brand Commitments
 
-- **Logos obligatorios**: `logocolonias.png`, `logodeporte.png`, `logovalleviejociudad.png`, `logodeportefichamedica.png`.
+- **Logos obligatorios**: `coloniaslogo2027.png` (original; en la app se usa `coloniaslogo2027-web.png`), `logodeporte.png`, `logovalleviejociudad.png`, `logodeportefichamedica.png`.
 - **Colores institucionales obligatorios**: azul / celeste de Valle Viejo (actual primario `#006494`, celeste `#0082a8`).
 - Voz: institucional pero cercana, español rioplatense (voseo: "completá", "tocá").
 

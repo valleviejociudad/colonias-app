@@ -225,7 +225,7 @@ export default function CuentaRegresivaPage({ fechaApertura }) {
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
           transition={{ type: 'spring', stiffness: 180, damping: 13 }}
         >
-          <img src={asset('cuenta-regresiva/colonias-2027.png')} alt="Colonias de Verano 2027" width="1100" height="636" />
+          <img src={asset('coloniaslogo2027-web.png')} alt="Colonias de Verano 2027" width="1200" height="688" />
         </motion.h1>
 
         <motion.p
