@@ -534,6 +534,10 @@ app.get('/api/fichas/publica/:token', consultaPublicaLimiter, (req, res) => {
 });
 
 app.post('/api/inscripciones', inscripcionLimiter, (req, res) => {
+  // Con la cuenta regresiva activa el formulario público está cerrado; el personal logueado puede seguir cargando fichas
+  if (aperturaInscripciones().cuenta_regresiva && !usuarioDelPedido(req)) {
+    return res.status(403).json({ error: 'Las inscripciones todavía no abrieron. Volvé a entrar al link el día del inicio.' });
+  }
   const { colonia_id, autorizado, firma_padre_texto, padre = {}, nino = {}, medica = {} } = req.body;
   const { queryOne, runQuery } = getDb();
 
@@ -579,15 +583,17 @@ app.post('/api/inscripciones', inscripcionLimiter, (req, res) => {
   try {
     creada = transaction(() => {
   const insResult = runQuery(
-    `INSERT INTO inscripciones (colonia_id, nro_ficha, token_publico, autorizado, firma_padre_texto, firma_profesional_texto)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO inscripciones (colonia_id, nro_ficha, token_publico, autorizado, firma_padre_texto, firma_profesional_texto, fecha_inscripcion)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
       Number(colonia_id),
       nro_ficha,
       crypto.randomBytes(24).toString('hex'),
       autorizado ? 1 : 0,
       firma_padre_texto || padre.apellido_nombre,
-      medica.firma_profesional_texto || ''
+      medica.firma_profesional_texto || '',
+      // Hora de Argentina, aunque el servidor esté en otra zona horaria
+      ahoraArgentina()
     ]
   );
 
@@ -981,6 +987,65 @@ function conAlcance(alerta) {
   const ids = alcanceIds(alerta);
   return { ...alerta, colonias_ids: ids, colonia_nombre: ids ? nombreAlcance(ids) : null };
 }
+
+// ==================== APERTURA DE INSCRIPCIONES (cuenta regresiva) ====================
+
+// Fecha y hora de inicio en hora de Argentina (UTC-3, sin horario de verano): "AAAA-MM-DDTHH:MM"
+const APERTURA_POR_DEFECTO = '2026-12-14T00:00';
+const FECHA_APERTURA_RE = /^d{4}-d{2}-d{2}Td{2}:d{2}$/;
+
+function leerConfig(clave) {
+  const row = getDb().queryOne('SELECT valor FROM configuracion WHERE clave = ?', [clave]);
+  return row ? row.valor : null;
+}
+
+function guardarConfig(clave, valor) {
+  getDb().runQueryAndSave(
+    `INSERT INTO configuracion (clave, valor, updated_at) VALUES (?, ?, datetime('now', 'localtime'))
+     ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, updated_at = excluded.updated_at`,
+    [clave, valor]
+  );
+}
+
+function aperturaInscripciones() {
+  return {
+    cuenta_regresiva: leerConfig('cuenta_regresiva') === '1',
+    fecha_apertura: leerConfig('fecha_apertura_inscripciones') || APERTURA_POR_DEFECTO
+  };
+}
+
+// Usuario logueado si el pedido trae un token válido (sin exigirlo)
+function usuarioDelPedido(req) {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) return null;
+  try {
+    const decoded = jwt.verify(authHeader.split(' ')[1], SIGNING_SECRET);
+    return getDb().queryOne('SELECT id FROM usuarios WHERE id = ?', [decoded.id]) || null;
+  } catch {
+    return null;
+  }
+}
+
+// Público: el link de inscripción decide si muestra el formulario o la cuenta regresiva
+app.get('/api/apertura', consultaPublicaLimiter, (req, res) => {
+  res.json(aperturaInscripciones());
+});
+
+// Solo el administrador prende o apaga la cuenta regresiva y cambia la fecha de inicio
+app.put('/api/apertura', authMiddleware, requireRole('admin'), (req, res) => {
+  const { cuenta_regresiva, fecha_apertura } = req.body;
+  if (fecha_apertura !== undefined) {
+    const f = String(fecha_apertura || '').trim();
+    if (!FECHA_APERTURA_RE.test(f) || Number.isNaN(Date.parse(`${f}:00-03:00`))) {
+      return res.status(400).json({ error: 'Revisá la fecha y la hora de inicio.' });
+    }
+    guardarConfig('fecha_apertura_inscripciones', f);
+  }
+  if (cuenta_regresiva !== undefined) {
+    guardarConfig('cuenta_regresiva', cuenta_regresiva ? '1' : '0');
+  }
+  res.json(aperturaInscripciones());
+});
 
 // ==================== COMUNIDAD DE WHATSAPP ====================
 

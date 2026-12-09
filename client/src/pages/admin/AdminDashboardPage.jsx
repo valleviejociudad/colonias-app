@@ -20,7 +20,8 @@ import {
   AlertCircle,
   SearchX,
   DatabaseBackup,
-  Users
+  Users,
+  ClipboardList
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import AlertaClimaticaBanner from '../../components/ui/AlertaClimaticaBanner';
@@ -30,6 +31,7 @@ import GaleriaPanel from '../../components/galeria/GaleriaPanel';
 import AvisosClimaPanel from '../../components/clima/AvisosClimaPanel';
 import BackupsPanel from '../../components/backups/BackupsPanel';
 import UsuariosPanel from '../../components/usuarios/UsuariosPanel';
+import InscripcionesPanel from '../../components/inscripciones/InscripcionesPanel';
 import Hoja from '../../components/ui/Hoja';
 import { API_BASE, asset } from '../../config';
 
@@ -258,7 +260,9 @@ export default function AdminDashboardPage() {
     .concat(
       // Backups: con permiso y solo en PC. Usuarios: solo admin y solo en PC.
       puedeVerBackups ? [{ id: 'backups', label: 'Backups', shortLabel: 'Backups', icon: DatabaseBackup }] : [],
-      puedeVerUsuarios ? [{ id: 'usuarios', label: 'Usuarios', shortLabel: 'Usuarios', icon: Users }] : []
+      puedeVerUsuarios ? [{ id: 'usuarios', label: 'Usuarios', shortLabel: 'Usuarios', icon: Users }] : [],
+      // Inscripciones: solo admin (también en el celular, para prender o apagar la cuenta regresiva)
+      esAdmin ? [{ id: 'inscripciones', label: 'Inscripciones', shortLabel: 'Inscriptos', icon: ClipboardList }] : []
     );
   const tabsPermitidas = navItems.map((n) => n.id).join(',');
 
@@ -902,6 +906,27 @@ export default function AdminDashboardPage() {
                     user={user}
                     isMobileView={isMobileView}
                     onUnauthorized={() => navigate('/login')}
+                  />
+                </motion.div>
+              )}
+
+              {/* ==================== INSCRIPCIONES ==================== */}
+              {activeTab === 'inscripciones' && esAdmin && (
+                <motion.div key="inscripciones" {...tabMotion}>
+                  <InscripcionesPanel
+                    inscripciones={inscripciones}
+                    colonias={colonias}
+                    loading={loading}
+                    isMobileView={isMobileView}
+                    authFetch={authFetch}
+                    onUnauthorized={() => navigate('/login')}
+                    onSelectFicha={(ficha) => {
+                      const scActual = document.querySelector('.app-main-scroll');
+                      scrollAlVolver.current = scActual && scActual.scrollTop > 0 ? scActual.scrollTop : window.scrollY;
+                      setFichaSeleccionada(ficha);
+                      window.scrollTo({ top: 0 });
+                      if (scActual) scActual.scrollTo({ top: 0 });
+                    }}
                   />
                 </motion.div>
               )}

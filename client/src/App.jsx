@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import FormularioInscripcionPage from './pages/public/FormularioInscripcionPage';
+import InscripcionPublicaPage from './pages/public/InscripcionPublicaPage';
 import VerFichaPublicaPage from './pages/public/VerFichaPublicaPage';
 import LoginPage from './pages/auth/LoginPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -41,7 +41,7 @@ export default function App() {
         <PwaSegunRuta />
         <Routes>
           <Route path="/" element={<Navigate to="/admin" replace />} />
-          <Route path="/inscripcion" element={<FormularioInscripcionPage />} />
+          <Route path="/inscripcion" element={<InscripcionPublicaPage />} />
           <Route path="/ficha/:token" element={<VerFichaPublicaPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route

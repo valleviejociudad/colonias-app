@@ -20,6 +20,7 @@ import LaneRope from '../../components/ui/LaneRope';
 import ComunidadWhatsAppCard from '../../components/ui/ComunidadWhatsAppCard';
 import { normalizarCelular, MSG_CELULAR } from '../../utils/celular';
 import { API_BASE, BASE_PATH, asset } from '../../config';
+import { useAuth } from '../../context/AuthContext';
 
 const PATOLOGIAS_FORM = [
   { key: 'alergias', label: 'Alergias', hint: 'medicamentos, insectos, alimentos, polen' },
@@ -108,6 +109,8 @@ function Opcion({ name, checked, onChange, children, sub, danger, required, type
 
 export default function FormularioInscripcionPage() {
   const reduceMotion = useReducedMotion();
+  // Si quien carga es personal logueado, se manda su sesión: puede cargar fichas aunque la inscripción pública esté cerrada
+  const { token } = useAuth();
   const formRef = useRef(null);
   const sectionRef = useRef(null);
 
@@ -357,7 +360,7 @@ export default function FormularioInscripcionPage() {
 
       const res = await fetch(`${API_BASE}/inscripciones`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify(payload)
       });
       const data = await res.json();
