@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
@@ -1772,9 +1773,27 @@ function programarBackupDiario() {
 // Serve frontend in production (for Railway deployment)
 const clientDistPath = path.join(__dirname, '..', 'client', 'dist');
 app.use(express.static(clientDistPath));
+
+// El enlace de inscripción que se comparte por WhatsApp lleva su propia descripción en la vista previa.
+// WhatsApp no ejecuta JavaScript: lee las etiquetas del HTML tal cual sale del servidor.
+const DESCRIPCION_GENERAL = 'Colonias de Verano - Sistema Digital de Inscripción y Fichas Médicas - Municipalidad de Valle Viejo';
+const DESCRIPCION_INSCRIPCION = 'Inscripción oficial a las Colonias de Verano de UTGRA y Las Tejas. Municipalidad de Valle Viejo.';
+let indexHtmlInscripcion = null;
+
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api')) return next();
-  res.sendFile(path.join(clientDistPath, 'index.html'), err => {
+  const indexPath = path.join(clientDistPath, 'index.html');
+  if (/(^|\/)inscripcion(\/|$)/.test(req.path)) {
+    try {
+      if (!indexHtmlInscripcion) {
+        indexHtmlInscripcion = fs.readFileSync(indexPath, 'utf8').split(DESCRIPCION_GENERAL).join(DESCRIPCION_INSCRIPCION);
+      }
+      return res.type('html').send(indexHtmlInscripcion);
+    } catch {
+      // Si falla, se sirve la página normal.
+    }
+  }
+  res.sendFile(indexPath, err => {
     if (err) res.status(200).send('API Colonias de Verano Valle Viejo funcionando.');
   });
 });

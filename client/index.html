@@ -7,6 +7,20 @@
     <meta name="color-scheme" content="light" />
     <meta name="description" content="Colonias de Verano - Sistema Digital de Inscripción y Fichas Médicas - Municipalidad de Valle Viejo" />
 
+    <!-- Vista previa al compartir el enlace (WhatsApp, Facebook, etc.). En /inscripcion el servidor
+         (server/app.js) cambia la descripción por la de la inscripción oficial. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Colonias de Verano • Valle Viejo" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:title" content="Colonias de Verano • Municipalidad de Valle Viejo" />
+    <meta property="og:description" content="Colonias de Verano - Sistema Digital de Inscripción y Fichas Médicas - Municipalidad de Valle Viejo" />
+    <meta property="og:image" content="https://valleviejociudad.com.ar/colonias/og-colonias-2027.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Colonias de Verano 2027" />
+    <meta name="twitter:card" content="summary_large_image" />
+
     <!-- La app instalable (PWA) es solo de uso interno: el manifest y las etiquetas de "app" se agregan
          únicamente fuera de las páginas públicas para familias (formulario de inscripción y ficha por link).
          Misma regla que client/src/pwa.js, que la mantiene al cambiar de página dentro de la app. -->
