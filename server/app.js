@@ -1004,7 +1004,7 @@ function conAlcance(alerta) {
 
 // Fecha y hora de inicio en hora de Argentina (UTC-3, sin horario de verano): "AAAA-MM-DDTHH:MM"
 const APERTURA_POR_DEFECTO = '2026-12-14T00:00';
-const FECHA_APERTURA_RE = /^d{4}-d{2}-d{2}Td{2}:d{2}$/;
+const FECHA_APERTURA_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 function leerConfig(clave) {
   const row = getDb().queryOne('SELECT valor FROM configuracion WHERE clave = ?', [clave]);
