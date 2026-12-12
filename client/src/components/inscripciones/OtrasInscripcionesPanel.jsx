@@ -137,19 +137,42 @@ export default function OtrasInscripcionesPanel({ authFetch, isMobileView, esAdm
     }
   };
 
-  const BotonBorrar = ({ i }) =>
-    esAdmin ? (
-      <button
-        type="button"
-        className="tool-btn"
-        onClick={() => borrar(i)}
-        disabled={borrando === i.id}
-        aria-label={`Borrar la inscripción de ${i.apellido}, ${i.nombre}`}
-        title="Borrar inscripción"
-      >
-        <Trash2 size={18} />
-      </button>
-    ) : null;
+  // Botones de contacto y borrar, con el mismo estilo que en Fichas médicas
+  const Acciones = ({ i }) => {
+    const c = contacto(i);
+    const quien = `${i.nombre} ${i.apellido}`;
+    return (
+      <span className="insc-acciones">
+        {c.tel && (
+          <a className="tool-btn call" href={c.tel} aria-label={`Llamar a ${quien}`} title="Llamar">
+            <Phone size={18} />
+          </a>
+        )}
+        {c.wa && (
+          <a className="tool-btn wa" href={c.wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${quien}`} title="WhatsApp">
+            <MessageCircle size={18} />
+          </a>
+        )}
+        {c.mail && (
+          <a className="tool-btn" href={c.mail} aria-label={`Escribir un correo a ${quien}`} title="Correo">
+            <Mail size={18} />
+          </a>
+        )}
+        {esAdmin && (
+          <button
+            type="button"
+            className="tool-btn danger"
+            onClick={() => borrar(i)}
+            disabled={borrando === i.id}
+            aria-label={`Borrar la inscripción de ${i.apellido}, ${i.nombre}`}
+            title="Borrar inscripción"
+          >
+            <Trash2 size={18} />
+          </button>
+        )}
+      </span>
+    );
+  };
 
   return (
     <div className="stats insc">
@@ -238,7 +261,6 @@ export default function OtrasInscripcionesPanel({ authFetch, isMobileView, esAdm
           <ul className="insc-cards">
             {visibles.map((i) => {
               const fh = fechaHora(i.fecha_inscripcion);
-              const c = contacto(i);
               const e = edad(i.fecha_nacimiento);
               return (
                 <li key={i.id} className="insc-card">
@@ -263,19 +285,9 @@ export default function OtrasInscripcionesPanel({ authFetch, isMobileView, esAdm
                       {i.telefono}
                       <div className="insc-sub">{i.email}</div>
                     </span>
-                    <span className="insc-acciones">
-                      {c.tel && (
-                        <a className="tool-btn" href={c.tel} aria-label={`Llamar a ${i.nombre}`}>
-                          <Phone size={18} />
-                        </a>
-                      )}
-                      {c.wa && (
-                        <a className="tool-btn" href={c.wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${i.nombre}`}>
-                          <MessageCircle size={18} />
-                        </a>
-                      )}
-                      <BotonBorrar i={i} />
-                    </span>
+                  </div>
+                  <div style={{ marginTop: 10 }}>
+                    <Acciones i={i} />
                   </div>
                 </li>
               );
@@ -291,13 +303,12 @@ export default function OtrasInscripcionesPanel({ authFetch, isMobileView, esAdm
                   <th>Actividad</th>
                   <th>Sede</th>
                   <th>Contacto</th>
-                  {esAdmin && <th aria-label="Acciones" />}
+                  <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {visibles.map((i) => {
                   const fh = fechaHora(i.fecha_inscripcion);
-                  const c = contacto(i);
                   const e = edad(i.fecha_nacimiento);
                   return (
                     <tr key={i.id}>
@@ -322,33 +333,14 @@ export default function OtrasInscripcionesPanel({ authFetch, isMobileView, esAdm
                       </td>
                       <td>{i.colonia_nombre}</td>
                       <td>
-                        <div className="insc-sub insc-tel">
-                          {i.telefono}
-                          {c.tel && (
-                            <a href={c.tel} aria-label={`Llamar a ${i.nombre}`}>
-                              <Phone size={15} />
-                            </a>
-                          )}
-                          {c.wa && (
-                            <a href={c.wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${i.nombre}`}>
-                              <MessageCircle size={15} />
-                            </a>
-                          )}
+                        {i.telefono}
+                        <div className="insc-sub" style={{ overflowWrap: 'anywhere' }}>
+                          {i.email}
                         </div>
-                        {c.mail && (
-                          <div className="insc-sub insc-tel" style={{ overflowWrap: 'anywhere' }}>
-                            {i.email}
-                            <a href={c.mail} aria-label={`Escribir un correo a ${i.nombre}`}>
-                              <Mail size={15} />
-                            </a>
-                          </div>
-                        )}
                       </td>
-                      {esAdmin && (
-                        <td>
-                          <BotonBorrar i={i} />
-                        </td>
-                      )}
+                      <td>
+                        <Acciones i={i} />
+                      </td>
                     </tr>
                   );
                 })}
