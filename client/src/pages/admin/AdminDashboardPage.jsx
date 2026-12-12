@@ -107,7 +107,8 @@ export default function AdminDashboardPage() {
     try {
       // Las fichas solo se piden si el usuario ve Fichas o Estadísticas (el servidor igual lo controla)
       const veFichas =
-        user?.rol === 'admin' || (user?.permisos?.secciones || []).some((s) => s === 'fichas' || s === 'dashboard' || s === 'backups');
+        user?.rol === 'admin' ||
+        (user?.permisos?.secciones || []).some((s) => ['fichas', 'dashboard', 'inscripciones', 'backups'].includes(s));
       const [resIns, resCol, resAle] = await Promise.all([
         veFichas ? authFetch(`${API_BASE}/inscripciones`) : null,
         authFetch(`${API_BASE}/colonias`),
@@ -244,7 +245,7 @@ export default function AdminDashboardPage() {
 
   const esAdmin = user?.rol === 'admin';
   const permisos = esAdmin
-    ? { secciones: ['fichas', 'dashboard', 'clima', 'galeria', 'backups'], editar_fichas: true, eliminar_fichas: true }
+    ? { secciones: ['fichas', 'dashboard', 'clima', 'galeria', 'inscripciones', 'backups'], editar_fichas: true, eliminar_fichas: true }
     : user?.permisos || { secciones: ['fichas'], editar_fichas: false, eliminar_fichas: false };
   // Backups y Usuarios solo se muestran en PC, nunca en el celular
   const puedeVerBackups = Boolean(permisos.secciones?.includes('backups')) && !isMobileView;
@@ -261,8 +262,10 @@ export default function AdminDashboardPage() {
       // Backups: con permiso y solo en PC. Usuarios: solo admin y solo en PC.
       puedeVerBackups ? [{ id: 'backups', label: 'Backups', shortLabel: 'Backups', icon: DatabaseBackup }] : [],
       puedeVerUsuarios ? [{ id: 'usuarios', label: 'Usuarios', shortLabel: 'Usuarios', icon: Users }] : [],
-      // Inscripciones: solo admin (también en el celular, para prender o apagar la cuenta regresiva)
-      esAdmin ? [{ id: 'inscripciones', label: 'Inscripciones', shortLabel: 'Inscriptos', icon: ClipboardList }] : []
+      // Inscripciones: admin o con permiso (también en el celular). La cuenta regresiva adentro es solo de admin.
+      permisos.secciones?.includes('inscripciones')
+        ? [{ id: 'inscripciones', label: 'Inscripciones', shortLabel: 'Inscriptos', icon: ClipboardList }]
+        : []
     );
   const tabsPermitidas = navItems.map((n) => n.id).join(',');
 
@@ -911,9 +914,10 @@ export default function AdminDashboardPage() {
               )}
 
               {/* ==================== INSCRIPCIONES ==================== */}
-              {activeTab === 'inscripciones' && esAdmin && (
+              {activeTab === 'inscripciones' && permisos.secciones?.includes('inscripciones') && (
                 <motion.div key="inscripciones" {...tabMotion}>
                   <InscripcionesPanel
+                    puedeCambiarApertura={esAdmin}
                     inscripciones={inscripciones}
                     colonias={colonias}
                     loading={loading}

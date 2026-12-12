@@ -10,6 +10,11 @@ export const SECCIONES_USUARIO = [
   { id: 'clima', label: 'Avisos por clima', sub: 'Publicar avisos y suspender actividades.' },
   { id: 'galeria', label: 'Banco de imágenes', sub: 'Subir y ver fotos de las colonias.' },
   {
+    id: 'inscripciones',
+    label: 'Inscripciones',
+    sub: 'Ver quiénes se inscribieron y cuántos por día. La cuenta regresiva del formulario queda solo para administradores.'
+  },
+  {
     id: 'backups',
     label: 'Backups',
     sub: 'Descargar las fichas en Excel y en PDF. Solo en PC. El backup completo de la base queda solo para administradores.'

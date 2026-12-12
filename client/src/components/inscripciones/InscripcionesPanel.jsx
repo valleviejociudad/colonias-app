@@ -191,7 +191,16 @@ function TarjetaApertura({ authFetch, onUnauthorized }) {
 
 /* ---------- Panel ---------- */
 
-export default function InscripcionesPanel({ inscripciones, colonias, loading, isMobileView, authFetch, onUnauthorized, onSelectFicha }) {
+export default function InscripcionesPanel({
+  inscripciones,
+  colonias,
+  loading,
+  isMobileView,
+  authFetch,
+  onUnauthorized,
+  onSelectFicha,
+  puedeCambiarApertura = false
+}) {
   const reduceMotion = useReducedMotion();
   const [busqueda, setBusqueda] = useState('');
   const [colonia, setColonia] = useState('todas');
@@ -277,8 +286,9 @@ export default function InscripcionesPanel({ inscripciones, colonias, loading, i
         </div>
       </section>
 
-      <div className="stats-two">
-        <TarjetaApertura authFetch={authFetch} onUnauthorized={onUnauthorized} />
+      <div className={puedeCambiarApertura ? 'stats-two' : undefined}>
+        {/* Prender o apagar la cuenta regresiva queda solo para administradores */}
+        {puedeCambiarApertura && <TarjetaApertura authFetch={authFetch} onUnauthorized={onUnauthorized} />}
 
         <section className="stats-card" aria-labelledby="insc-dias-h">
           <h3 id="insc-dias-h">Inscripciones por día</h3>
