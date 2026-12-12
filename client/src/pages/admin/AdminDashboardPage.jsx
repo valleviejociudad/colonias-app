@@ -12,7 +12,6 @@ import {
   LogOut,
   Edit3,
   Trash2,
-  ExternalLink,
   BarChart3,
   Images,
   ChevronDown,
@@ -340,13 +339,6 @@ export default function AdminDashboardPage() {
               </button>
             );
           })}
-
-          <div className="lane-divider app-nav-divider" />
-
-          <Link to="/inscripcion" target="_blank" className="app-nav-item">
-            <ExternalLink size={18} />
-            <span>Ver formulario de padres</span>
-          </Link>
         </nav>
 
         <div className="app-nav-footer">
