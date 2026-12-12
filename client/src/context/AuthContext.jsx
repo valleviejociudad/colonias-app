@@ -3,7 +3,7 @@ import { API_BASE } from '../config';
 
 const AuthContext = createContext(null);
 
-// El token trae su vencimiento (exp): el servidor lo fija a la medianoche siguiente (hora de Argentina).
+// El token trae su vencimiento (exp): el servidor lo fija a 30 días desde el inicio de sesión.
 function tokenVencido(token) {
   if (!token) return true;
   try {
@@ -31,7 +31,7 @@ export function AuthProvider({ children }) {
   const [, setReloj] = useState(0);
 
   // Se revisa en cada render (p. ej. al pasar del formulario de inscripción al panel), cada minuto
-  // y al volver a la app: pasada la medianoche la sesión se cierra y se pide el login de nuevo.
+  // y al volver a la app: a los 30 días la sesión se cierra y se pide el login de nuevo.
   const vencido = Boolean(token) && tokenVencido(token);
   useEffect(() => {
     if (vencido) {
