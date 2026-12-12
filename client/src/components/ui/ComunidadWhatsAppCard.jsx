@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { MessageCircle, Users } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { API_BASE } from '../../config';
 
 // Invitación a la Comunidad de WhatsApp de las colonias. No muestra nada si el link no está cargado.
-export default function ComunidadWhatsAppCard({ className = '', style }) {
+// Con `conQr` muestra abajo un código QR que lleva a la Comunidad (para escanear desde otro celular).
+export default function ComunidadWhatsAppCard({ className = '', style, conQr = false }) {
   const [link, setLink] = useState(null);
 
   useEffect(() => {
@@ -35,6 +37,20 @@ export default function ComunidadWhatsAppCard({ className = '', style }) {
         <a href={link} target="_blank" rel="noreferrer" className="md3-btn md3-btn-success md3-btn-big comunidad-card-btn">
           <MessageCircle size={20} aria-hidden="true" /> Unirme a la Comunidad
         </a>
+        {conQr && (
+          <figure className="comunidad-card-qr">
+            <QRCodeSVG
+              value={link}
+              size={176}
+              marginSize={2}
+              bgColor="#ffffff"
+              fgColor="#0b2b2e"
+              role="img"
+              aria-label="Código QR para unirse a la Comunidad de WhatsApp"
+            />
+            <figcaption>O escaneá este código con la cámara del celular</figcaption>
+          </figure>
+        )}
       </div>
     </section>
   );

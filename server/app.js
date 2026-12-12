@@ -384,8 +384,8 @@ app.post('/api/colonias', authMiddleware, requireRole('admin'), (req, res) => {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       nombre, sede, direccion, descripcion || '',
-      turno || 'Mañana (08:30 a 12:30 hs)',
-      edades || '5 a 13 años',
+      turno || 'Mañana (09:00 a 12:00 hs)',
+      edades || '5 a 14 años',
       coordinador_responsable || '',
       telefono_sede || '',
       fecha_inicio || '2025-01-06',
@@ -534,6 +534,8 @@ app.get('/api/fichas/publica/:token', consultaPublicaLimiter, (req, res) => {
   res.json(full);
 });
 
+const EDAD_MAXIMA_COLONIA = 14;
+
 app.post('/api/inscripciones', inscripcionLimiter, (req, res) => {
   // Con la cuenta regresiva activa el formulario público está cerrado; el personal logueado puede seguir cargando fichas
   if (aperturaInscripciones().cuenta_regresiva && !usuarioDelPedido(req)) {
@@ -551,6 +553,20 @@ app.post('/api/inscripciones', inscripcionLimiter, (req, res) => {
   if (!celularPadre) {
     return res.status(400).json({
       error: 'Revisá tu celular: escribilo con código de área, sin 0 ni 15. Por ejemplo: 3834512345.'
+    });
+  }
+
+  // Las colonias son para chicos y chicas de hasta 14 años (la edad se calcula de la fecha de nacimiento si está)
+  let edadNino = Number(nino.edad);
+  const nacimiento = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(nino.fecha_nacimiento || ''));
+  if (nacimiento) {
+    const [hoyA, hoyM, hoyD] = ahoraArgentina().slice(0, 10).split('-').map(Number);
+    const [a, m, d] = nacimiento.slice(1).map(Number);
+    edadNino = hoyA - a - (hoyM < m || (hoyM === m && hoyD < d) ? 1 : 0);
+  }
+  if (Number.isFinite(edadNino) && edadNino > EDAD_MAXIMA_COLONIA) {
+    return res.status(400).json({
+      error: `Las colonias son para chicos y chicas de hasta ${EDAD_MAXIMA_COLONIA} años. Con ${edadNino} años no se puede inscribir.`
     });
   }
 

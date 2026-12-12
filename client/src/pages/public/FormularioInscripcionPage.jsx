@@ -58,6 +58,11 @@ const VACUNAS = [
 
 const MSG_OBLIGATORIA = 'Esta pregunta es obligatoria';
 
+// Las colonias son para chicos y chicas de hasta 14 años
+const EDAD_MAXIMA = 14;
+const msgEdadMaxima = (edad) =>
+  `Las colonias son para chicos y chicas de hasta ${EDAD_MAXIMA} años. Con ${edad} años no se puede inscribir.`;
+
 /* ---------- Piezas reutilizables estilo Google Forms ---------- */
 
 function Pregunta({ field, title, required, help, error, children, htmlFor }) {
@@ -163,6 +168,10 @@ export default function FormularioInscripcionPage() {
     imc: '',
     circunferencia_cintura: ''
   });
+
+  // Con 15 años o más no se puede seguir: se avisa al momento y "Siguiente" no deja avanzar
+  const edadNum = nino.edad === '' ? null : Number(nino.edad);
+  const pasaEdad = edadNum !== null && edadNum > EDAD_MAXIMA;
 
   const [medica, setMedica] = useState(() => {
     const base = {
@@ -276,6 +285,10 @@ export default function FormularioInscripcionPage() {
     if (!root) return true;
     const nuevos = {};
     let primero = null;
+    ['nacimiento', 'edad'].forEach((id) => {
+      const el = root.querySelector(`#${id}`);
+      if (el) el.setCustomValidity(pasaEdad ? msgEdadMaxima(edadNum) : '');
+    });
     root.querySelectorAll('input, select, textarea').forEach((el) => {
       if (el.checkValidity()) return;
       const q = el.closest('.gf-q');
@@ -335,6 +348,12 @@ export default function FormularioInscripcionPage() {
 
     if (dniExistente) {
       setErrorMsg(`El niño/a con DNI ${nino.dni} ya está inscripto.`);
+      scrollArriba();
+      return;
+    }
+
+    if (pasaEdad) {
+      setErrorMsg(msgEdadMaxima(edadNum));
       scrollArriba();
       return;
     }
@@ -433,7 +452,7 @@ export default function FormularioInscripcionPage() {
               <span className="fl-nro-ficha-valor">{fichaCreada.nro_ficha}</span>
             </div>
 
-            <ComunidadWhatsAppCard style={{ marginTop: 18 }} />
+            <ComunidadWhatsAppCard style={{ marginTop: 18 }} conQr />
 
             {linkPrivado && (
               <div style={{ marginTop: 16 }}>
@@ -714,20 +733,13 @@ export default function FormularioInscripcionPage() {
                   >
                     <div className="gf-options">
                       <Opcion
+                        type="checkbox"
                         name="acepta_whatsapp"
                         required
                         checked={padre.acepta_whatsapp === true}
-                        onChange={() => setPadre({ ...padre, acepta_whatsapp: true })}
+                        onChange={(e) => setPadre({ ...padre, acepta_whatsapp: e.target.checked ? true : null })}
                       >
                         Sí, quiero recibirlos
-                      </Opcion>
-                      <Opcion
-                        name="acepta_whatsapp"
-                        required
-                        checked={padre.acepta_whatsapp === false}
-                        onChange={() => setPadre({ ...padre, acepta_whatsapp: false })}
-                      >
-                        No, no quiero recibirlos
                       </Opcion>
                     </div>
                   </Pregunta>
@@ -806,10 +818,16 @@ export default function FormularioInscripcionPage() {
                       onChange={(e) => handleFechaNacimientoChange(e.target.value)}
                       required
                     />
-                    {nino.edad && (
+                    {nino.edad && !pasaEdad && (
                       <p style={{ marginTop: 10, color: 'var(--ink-2)' }}>
                         Edad: <strong>{nino.edad} años</strong>
                       </p>
+                    )}
+                    {pasaEdad && !errores.nacimiento && !errores.edad && (
+                      <div className="notice danger" role="alert" style={{ marginTop: 14 }}>
+                        <AlertCircle size={22} />
+                        <span>{msgEdadMaxima(edadNum)}</span>
+                      </div>
                     )}
                   </Pregunta>
 
@@ -821,7 +839,6 @@ export default function FormularioInscripcionPage() {
                         type="number"
                         inputMode="numeric"
                         min="3"
-                        max="18"
                         placeholder="Tu respuesta"
                         value={nino.edad}
                         onChange={(e) => setNino({ ...nino, edad: e.target.value })}

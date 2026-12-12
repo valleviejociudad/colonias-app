@@ -1340,6 +1340,21 @@ md-chip-set { display: flex; flex-wrap: wrap; gap: 8px; }
 .comunidad-card h2 { font: 800 1.18rem/1.3 var(--font-display); color: inherit; }
 .comunidad-card p { margin-top: 4px; line-height: 1.5; max-width: 60ch; }
 .comunidad-card-btn { margin-top: 14px; }
+.comunidad-card-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 18px 0 0;
+}
+.comunidad-card-qr svg {
+  display: block;
+  width: 176px;
+  height: 176px;
+  border-radius: 12px;
+  background: #fff;
+}
+.comunidad-card-qr figcaption { font-size: 0.95rem; font-weight: 600; }
 .gf-ok-hint {
   display: inline-flex;
   align-items: center;

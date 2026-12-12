@@ -106,8 +106,8 @@ async function initDatabase() {
       sede TEXT NOT NULL,
       direccion TEXT NOT NULL,
       descripcion TEXT,
-      turno TEXT DEFAULT 'Mañana (08:30 a 12:30 hs)',
-      edades TEXT DEFAULT '5 a 13 años',
+      turno TEXT DEFAULT 'Mañana (09:00 a 12:00 hs)',
+      edades TEXT DEFAULT '5 a 14 años',
       coordinador_responsable TEXT,
       telefono_sede TEXT,
       fecha_inicio TEXT,
@@ -294,6 +294,11 @@ async function initDatabase() {
     dbInstance.run('UPDATE colonias SET sede = ? WHERE sede = ?', [corto, sedeLarga]);
   }
 
+  // Horario de las colonias: de 9 a 12 hs (solo cambia el horario viejo por defecto; si alguien lo editó, no se toca)
+  dbInstance.run("UPDATE colonias SET turno = 'Mañana (09:00 a 12:00 hs)' WHERE turno = 'Mañana (08:30 a 12:30 hs)'");
+  // Edades de 5 a 14 años (solo cambia el valor viejo por defecto)
+  dbInstance.run("UPDATE colonias SET edades = '5 a 14 años' WHERE edades = '5 a 13 años'");
+
   // Ajustes simples del sistema (por ejemplo, el link de la Comunidad de WhatsApp)
   dbInstance.run('CREATE TABLE IF NOT EXISTS configuracion (clave TEXT PRIMARY KEY, valor TEXT, updated_at TEXT)');
 
@@ -354,8 +359,8 @@ async function initDatabase() {
         'UTHGRA',
         'Avenida de Circunvalación Dr. Néstor C. Kirchner, Valle Viejo',
         'Sede Principal de las Colonias de Verano de la Municipalidad de Valle Viejo. Actividades recreativas, natación, deportes en equipo y control de salud integral.',
-        'Mañana (08:30 a 12:30 hs)',
-        '5 a 13 años',
+        'Mañana (09:00 a 12:00 hs)',
+        '5 a 14 años',
         'Coordinación Subsecretaría de Deportes',
         '3834551234',
         (new Date().getFullYear()).toString() + '-01-06',
@@ -366,8 +371,8 @@ async function initDatabase() {
         'Las Tejas',
         'Localidad de Las Tejas, Valle Viejo',
         'Sede Principal en la localidad de Las Tejas. Actividades deportivas, recreativas, talleres integradores y control de salud integral.',
-        'Mañana (08:30 a 12:30 hs)',
-        '5 a 13 años',
+        'Mañana (09:00 a 12:00 hs)',
+        '5 a 14 años',
         'Coordinación Subsecretaría de Deportes',
         '3834667890',
         (new Date().getFullYear()).toString() + '-01-06',
