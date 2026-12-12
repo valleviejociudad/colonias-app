@@ -21,7 +21,8 @@ import {
   SearchX,
   DatabaseBackup,
   Users,
-  ClipboardList
+  ClipboardList,
+  Waves
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import AlertaClimaticaBanner from '../../components/ui/AlertaClimaticaBanner';
@@ -32,6 +33,7 @@ import AvisosClimaPanel from '../../components/clima/AvisosClimaPanel';
 import BackupsPanel from '../../components/backups/BackupsPanel';
 import UsuariosPanel from '../../components/usuarios/UsuariosPanel';
 import InscripcionesPanel from '../../components/inscripciones/InscripcionesPanel';
+import OtrasInscripcionesPanel from '../../components/inscripciones/OtrasInscripcionesPanel';
 import Hoja from '../../components/ui/Hoja';
 import { API_BASE, asset } from '../../config';
 
@@ -245,7 +247,7 @@ export default function AdminDashboardPage() {
 
   const esAdmin = user?.rol === 'admin';
   const permisos = esAdmin
-    ? { secciones: ['fichas', 'dashboard', 'clima', 'galeria', 'inscripciones', 'backups'], editar_fichas: true, eliminar_fichas: true }
+    ? { secciones: ['fichas', 'dashboard', 'clima', 'galeria', 'inscripciones', 'otras', 'backups'], editar_fichas: true, eliminar_fichas: true }
     : user?.permisos || { secciones: ['fichas'], editar_fichas: false, eliminar_fichas: false };
   // Backups y Usuarios solo se muestran en PC, nunca en el celular
   const puedeVerBackups = Boolean(permisos.secciones?.includes('backups')) && !isMobileView;
@@ -265,6 +267,10 @@ export default function AdminDashboardPage() {
       // Inscripciones: admin o con permiso (también en el celular). La cuenta regresiva adentro es solo de admin.
       permisos.secciones?.includes('inscripciones')
         ? [{ id: 'inscripciones', label: 'Inscripciones', shortLabel: 'Inscriptos', icon: ClipboardList }]
+        : [],
+      // Otras inscripciones: Aquagym y Colonias para personas con discapacidad (formulario /inscripcion2)
+      permisos.secciones?.includes('otras')
+        ? [{ id: 'otras', label: 'Otras inscripciones', shortLabel: 'Otras', icon: Waves }]
         : []
     );
   const tabsPermitidas = navItems.map((n) => n.id).join(',');
@@ -931,6 +937,18 @@ export default function AdminDashboardPage() {
                       window.scrollTo({ top: 0 });
                       if (scActual) scActual.scrollTo({ top: 0 });
                     }}
+                  />
+                </motion.div>
+              )}
+
+              {/* ==================== OTRAS INSCRIPCIONES ==================== */}
+              {activeTab === 'otras' && permisos.secciones?.includes('otras') && (
+                <motion.div key="otras" {...tabMotion}>
+                  <OtrasInscripcionesPanel
+                    authFetch={authFetch}
+                    isMobileView={isMobileView}
+                    esAdmin={esAdmin}
+                    onUnauthorized={() => navigate('/login')}
                   />
                 </motion.div>
               )}

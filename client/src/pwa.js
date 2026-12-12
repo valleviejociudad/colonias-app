@@ -3,7 +3,7 @@
 // index.html hace lo mismo al cargar; esto lo mantiene al moverse entre páginas sin recargar.
 import { BASE_URL } from './config';
 
-const RUTAS_PUBLICAS = /^\/(inscripcion|ficha)(\/|$)/;
+const RUTAS_PUBLICAS = /^\/(inscripcion2?|ficha)(\/|$)/;
 const METAS = [
   ['apple-mobile-web-app-capable', 'yes'],
   ['mobile-web-app-capable', 'yes'],

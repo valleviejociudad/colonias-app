@@ -109,7 +109,8 @@ function authMiddleware(req, res, next) {
 // "backups" da Excel y ZIP de PDF; el backup completo (.sqlite) y Usuarios son siempre solo de admin,
 // porque el .sqlite incluye las cuentas de usuario.
 // "inscripciones" muestra la lista de inscriptos; prender o apagar la cuenta regresiva sigue siendo solo de admin.
-const SECCIONES = ['fichas', 'dashboard', 'clima', 'galeria', 'inscripciones', 'backups'];
+// "otras" es Otras inscripciones (Aquagym y Colonias para personas con discapacidad, formulario /inscripcion2).
+const SECCIONES = ['fichas', 'dashboard', 'clima', 'galeria', 'inscripciones', 'otras', 'backups'];
 
 function leerPermisos(raw) {
   let p = {};
@@ -1086,6 +1087,112 @@ app.put('/api/comunidad', authMiddleware, requireRole('admin'), (req, res) => {
     [link || null]
   );
   res.json({ link: link || null });
+});
+
+// ==================== OTRAS INSCRIPCIONES (Aquagym y Colonias para personas con discapacidad) ====================
+// Formulario /inscripcion2: todas las edades, solo datos personales, sin ficha médica.
+// No se mezcla con las inscripciones de las colonias de chicos (tabla aparte).
+
+const ACTIVIDADES_OTRAS = {
+  aquagym: 'Aquagym',
+  discapacidad: 'Colonias (discapacidades)'
+};
+const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function textoLimpio(v, max) {
+  return String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+}
+
+const SELECT_OTRAS = `
+  SELECT o.*, c.nombre as colonia_nombre
+  FROM otras_inscripciones o
+  LEFT JOIN colonias c ON c.id = o.colonia_id`;
+
+// Público: misma regla de apertura que el formulario de las colonias (cuenta regresiva)
+app.post('/api/otras-inscripciones', inscripcionLimiter, (req, res) => {
+  if (aperturaInscripciones().cuenta_regresiva && !usuarioDelPedido(req)) {
+    return res.status(403).json({ error: 'Las inscripciones todavía no abrieron. Volvé a entrar al link el día del inicio.' });
+  }
+  const b = req.body || {};
+  const { queryOne, runQueryAndSave } = getDb();
+
+  const actividad = String(b.actividad || '');
+  if (!ACTIVIDADES_OTRAS[actividad]) {
+    return res.status(400).json({ error: 'Elegí si te inscribís a Aquagym o a Colonias (discapacidades).' });
+  }
+  const colonia = queryOne('SELECT id, nombre FROM colonias WHERE id = ? AND activa = 1', [Number(b.colonia_id)]);
+  if (!colonia) return res.status(400).json({ error: 'Elegí la sede: UTHGRA o Las Tejas.' });
+
+  const apellido = textoLimpio(b.apellido, 80);
+  const nombre = textoLimpio(b.nombre, 80);
+  const dni = String(b.dni || '').replace(/\D/g, '');
+  const sexo = ['M', 'F', 'X'].includes(b.sexo) ? b.sexo : '';
+  const fechaNacimiento = String(b.fecha_nacimiento || '');
+  const domicilio = textoLimpio(b.domicilio, 200);
+  const telefono = normalizarCelular(b.telefono);
+  const email = textoLimpio(b.email, 120).toLowerCase();
+
+  if (!apellido || !nombre || !sexo || !domicilio) {
+    return res.status(400).json({ error: 'Completá todos los datos obligatorios.' });
+  }
+  if (dni.length < 7 || dni.length > 9) {
+    return res.status(400).json({ error: 'Revisá el DNI: tiene que tener entre 7 y 9 números.' });
+  }
+  const hoy = ahoraArgentina().slice(0, 10);
+  if (!FECHA_RE.test(fechaNacimiento) || Number.isNaN(Date.parse(fechaNacimiento)) || fechaNacimiento > hoy || fechaNacimiento < '1900-01-01') {
+    return res.status(400).json({ error: 'Revisá la fecha de nacimiento.' });
+  }
+  if (!telefono) {
+    return res.status(400).json({ error: 'Revisá el teléfono: escribilo con código de área, sin 0 ni 15. Por ejemplo: 3834512345.' });
+  }
+  if (!EMAIL_RE.test(email)) {
+    return res.status(400).json({ error: 'Revisá el correo: tiene que ser como nombre@correo.com' });
+  }
+
+  // Solo para Colonias (discapacidades): si viene de alguna institución y cuál
+  let vieneInstitucion = null;
+  let institucion = null;
+  if (actividad === 'discapacidad') {
+    if (typeof b.viene_institucion !== 'boolean') {
+      return res.status(400).json({ error: 'Contanos si viene de alguna institución.' });
+    }
+    vieneInstitucion = b.viene_institucion ? 1 : 0;
+    if (b.viene_institucion) {
+      institucion = textoLimpio(b.institucion, 150);
+      if (!institucion) return res.status(400).json({ error: 'Escribí el nombre de la institución.' });
+    }
+  }
+
+  const dup = queryOne('SELECT id FROM otras_inscripciones WHERE dni = ? AND actividad = ?', [dni, actividad]);
+  if (dup) {
+    return res.status(409).json({
+      error: `Esta persona ya está inscripta en ${ACTIVIDADES_OTRAS[actividad]}. Si necesitás corregir algo, hablá con la coordinación.`
+    });
+  }
+
+  const r = runQueryAndSave(
+    `INSERT INTO otras_inscripciones
+      (actividad, colonia_id, apellido, nombre, dni, sexo, fecha_nacimiento, domicilio, telefono, email, viene_institucion, institucion, fecha_inscripcion)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [actividad, colonia.id, apellido, nombre, dni, sexo, fechaNacimiento, domicilio, telefono, email, vieneInstitucion, institucion, ahoraArgentina()]
+  );
+  const creada = queryOne(`${SELECT_OTRAS} WHERE o.id = ?`, [r.lastInsertRowid]);
+  res.status(201).json({ ...creada, actividad_nombre: ACTIVIDADES_OTRAS[actividad] });
+});
+
+// Panel: lista de otras inscripciones (admin o usuarios con la sección "Otras inscripciones")
+app.get('/api/otras-inscripciones', authMiddleware, requireSeccion('otras'), (req, res) => {
+  const filas = getDb().queryAll(`${SELECT_OTRAS} ORDER BY o.id DESC`);
+  res.json(filas.map((f) => ({ ...f, actividad_nombre: ACTIVIDADES_OTRAS[f.actividad] || f.actividad })));
+});
+
+// Borrar una inscripción cargada por error: solo administradores
+app.delete('/api/otras-inscripciones/:id', authMiddleware, requireRole('admin'), (req, res) => {
+  const { queryOne, runQueryAndSave } = getDb();
+  const fila = queryOne('SELECT id FROM otras_inscripciones WHERE id = ?', [Number(req.params.id)]);
+  if (!fila) return res.status(404).json({ error: 'No se encontró la inscripción.' });
+  runQueryAndSave('DELETE FROM otras_inscripciones WHERE id = ?', [fila.id]);
+  res.json({ ok: true });
 });
 
 app.get('/api/alertas', (req, res) => {

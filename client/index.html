@@ -28,7 +28,7 @@
       (function () {
         var base = '%BASE_URL%';
         var ruta = location.pathname.indexOf(base) === 0 ? '/' + location.pathname.slice(base.length) : location.pathname;
-        if (/^\/(inscripcion|ficha)(\/|$)/.test(ruta)) return;
+        if (/^\/(inscripcion2?|ficha)(\/|$)/.test(ruta)) return;
         var head = document.head;
         var link = document.createElement('link');
         link.rel = 'manifest';

@@ -302,6 +302,29 @@ async function initDatabase() {
   // Ajustes simples del sistema (por ejemplo, el link de la Comunidad de WhatsApp)
   dbInstance.run('CREATE TABLE IF NOT EXISTS configuracion (clave TEXT PRIMARY KEY, valor TEXT, updated_at TEXT)');
 
+  // Otras inscripciones (formulario /inscripcion2): Aquagym y Colonias para personas con discapacidad.
+  // Solo datos personales, sin ficha médica. Una persona puede anotarse una vez en cada actividad.
+  dbInstance.run(`
+    CREATE TABLE IF NOT EXISTS otras_inscripciones (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      actividad TEXT NOT NULL,
+      colonia_id INTEGER NOT NULL,
+      apellido TEXT NOT NULL,
+      nombre TEXT NOT NULL,
+      dni TEXT NOT NULL,
+      sexo TEXT NOT NULL,
+      fecha_nacimiento TEXT NOT NULL,
+      domicilio TEXT NOT NULL,
+      telefono TEXT NOT NULL,
+      email TEXT NOT NULL,
+      viene_institucion INTEGER,
+      institucion TEXT,
+      fecha_inscripcion TEXT,
+      UNIQUE (dni, actividad),
+      FOREIGN KEY (colonia_id) REFERENCES colonias(id)
+    )
+  `);
+
   // Usuario administrador inicial
   const IS_PROD = process.env.NODE_ENV === 'production';
   const userCount = queryOne('SELECT COUNT(*) as count FROM usuarios');

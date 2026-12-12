@@ -15,6 +15,11 @@ export const SECCIONES_USUARIO = [
     sub: 'Ver quiénes se inscribieron y cuántos por día. La cuenta regresiva del formulario queda solo para administradores.'
   },
   {
+    id: 'otras',
+    label: 'Otras inscripciones',
+    sub: 'Ver los inscriptos a Aquagym y a Colonias para personas con discapacidad. Borrar queda solo para administradores.'
+  },
+  {
     id: 'backups',
     label: 'Backups',
     sub: 'Descargar las fichas en Excel y en PDF. Solo en PC. El backup completo de la base queda solo para administradores.'

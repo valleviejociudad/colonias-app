@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import InscripcionPublicaPage from './pages/public/InscripcionPublicaPage';
+import InscripcionOtrasPublicaPage from './pages/public/InscripcionOtrasPublicaPage';
 import VerFichaPublicaPage from './pages/public/VerFichaPublicaPage';
 import LoginPage from './pages/auth/LoginPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -42,6 +43,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/admin" replace />} />
           <Route path="/inscripcion" element={<InscripcionPublicaPage />} />
+          <Route path="/inscripcion2" element={<InscripcionOtrasPublicaPage />} />
           <Route path="/ficha/:token" element={<VerFichaPublicaPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route
