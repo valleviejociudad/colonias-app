@@ -189,6 +189,12 @@ function normalizarCelular(raw) {
   return /^[1-9]\d{9}$/.test(d) ? d : null;
 }
 
+// Un nombre tiene que tener letras y ningún número: a veces escriben el DNI en lugar del nombre
+function nombreValido(texto) {
+  const t = String(texto || '').trim();
+  return !/\d/.test(t) && (t.match(/\p{L}/gu) || []).length >= 2;
+}
+
 // Helper to build full medical record object
 function getFullInscripcionById(id) {
   const { queryOne } = getDb();
@@ -545,6 +551,13 @@ app.post('/api/inscripciones', inscripcionLimiter, (req, res) => {
     return res.status(400).json({ error: 'Por favor completá los datos obligatorios del niño/a y del padre/madre/tutor.' });
   }
 
+  if (!nombreValido(padre.apellido_nombre)) {
+    return res.status(400).json({ error: 'Revisá tu apellido y nombre: escribilo con letras, sin números.' });
+  }
+  if (!nombreValido(nino.apellido_nombre)) {
+    return res.status(400).json({ error: 'Revisá el apellido y nombre del niño/a: escribilo con letras, sin números.' });
+  }
+
   const celularPadre = normalizarCelular(padre.whatsapp || padre.telefono);
   if (!celularPadre) {
     return res.status(400).json({
@@ -756,6 +769,9 @@ app.put('/api/inscripciones/:id', authMiddleware, requirePermiso('editar_fichas'
     if (obj[campo] !== undefined) {
       obj[campo] = String(obj[campo]).trim();
       if (!obj[campo]) return res.status(400).json({ error: `Falta ${nombre}.` });
+      if (!nombreValido(obj[campo])) {
+        return res.status(400).json({ error: `Revisá ${nombre}: tiene que tener letras y ningún número.` });
+      }
     }
   }
   if (nino.dni !== undefined) {
@@ -1206,6 +1222,9 @@ app.post('/api/otras-inscripciones', inscripcionLimiter, (req, res) => {
 
   if (!apellido || !nombre || !sexo || !domicilio) {
     return res.status(400).json({ error: 'Completá todos los datos obligatorios.' });
+  }
+  if (!nombreValido(apellido) || !nombreValido(nombre)) {
+    return res.status(400).json({ error: 'Revisá el apellido y el nombre: escribilos con letras, sin números.' });
   }
   if (dni.length < 7 || dni.length > 9) {
     return res.status(400).json({ error: 'Revisá el DNI: tiene que tener entre 7 y 9 números.' });

@@ -56,6 +56,10 @@ const VACUNAS = [
 ];
 
 const MSG_OBLIGATORIA = 'Esta pregunta es obligatoria';
+const MSG_NOMBRE = 'Escribí el apellido y nombre con letras, sin números.';
+
+// Misma regla que el servidor: letras y ningún número (a veces ponen el DNI en lugar del nombre)
+const nombreValido = (t) => !/\d/.test(t) && (t.trim().match(/\p{L}/gu) || []).length >= 2;
 
 // Las colonias son para chicos y chicas de 5 a 14 años
 const EDAD_MINIMA = 5;
@@ -292,6 +296,10 @@ export default function FormularioInscripcionPage({ onCambiarColonia }) {
     ['nacimiento', 'edad'].forEach((id) => {
       const el = root.querySelector(`#${id}`);
       if (el) el.setCustomValidity(pasaEdad ? msgEdad(edadNum) : '');
+    });
+    ['padre_nombre', 'nino_nombre'].forEach((id) => {
+      const el = root.querySelector(`#${id}`);
+      if (el) el.setCustomValidity(el.value && !nombreValido(el.value) ? MSG_NOMBRE : '');
     });
     root.querySelectorAll('input, select, textarea').forEach((el) => {
       if (el.checkValidity()) return;

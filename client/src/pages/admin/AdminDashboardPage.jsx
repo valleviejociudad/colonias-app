@@ -57,10 +57,25 @@ const PATOLOGIAS_KEYS = [
 // Sin celestes (se pierden en la banda de agua) ni los rojo/amarillo de las boyas ni los colores de estado.
 const LANE_COLORS = ['#8b6fd6', '#f07f2c', '#2bb5a0', '#e05a9a', '#c9d64a', '#b07a4f', '#5a7bea', '#d4a5e8'];
 
+// Fichas donde pusieron un número (casi siempre el DNI) en lugar del nombre
+const nombreConNumeros = (item) => /\d/.test(item.nino_nombre || '') || /\d/.test(item.padre_nombre || '');
+
 const capitalizar = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 const EASE_OUT = [0.23, 1, 0.32, 1];
 const MotionLink = motion(Link);
+
+function AvisoNombre() {
+  return (
+    <span
+      className="fichas-sub"
+      style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2, color: 'var(--error, #b3261e)', fontWeight: 600 }}
+    >
+      <AlertCircle size={14} aria-hidden="true" />
+      Nombre con números: corregilo con el lápiz
+    </span>
+  );
+}
 
 export default function AdminDashboardPage() {
   const { user, logout, authFetch } = useAuth();
@@ -161,8 +176,12 @@ export default function AdminDashboardPage() {
       detalle: item[`${p.key}_cual`]
     }));
 
+  const fichasARevisar = inscripciones.filter(nombreConNumeros).length;
+
   const fichasFiltradas = inscripciones.filter((item) => {
-    if (selectedColoniaFilter !== 'todas' && String(item.colonia_id) !== String(selectedColoniaFilter)) return false;
+    if (selectedColoniaFilter === 'revisar') {
+      if (!nombreConNumeros(item)) return false;
+    } else if (selectedColoniaFilter !== 'todas' && String(item.colonia_id) !== String(selectedColoniaFilter)) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     return (
@@ -571,6 +590,17 @@ export default function AdminDashboardPage() {
                           {c.nombre} ({conteoPorColonia[String(c.id)] || 0})
                         </button>
                       ))}
+                      {esAdmin && fichasARevisar > 0 && (
+                        <button
+                          onClick={() => setSelectedColoniaFilter(selectedColoniaFilter === 'revisar' ? 'todas' : 'revisar')}
+                          className={`hero-chip ${selectedColoniaFilter === 'revisar' ? 'active' : ''}`}
+                          aria-pressed={selectedColoniaFilter === 'revisar'}
+                          title="Fichas con números en el nombre del niño/a o del tutor (seguramente pusieron el DNI)"
+                        >
+                          <AlertCircle size={16} />
+                          Revisar nombre ({fichasARevisar})
+                        </button>
+                      )}
                     </div>
                   </section>
 
@@ -640,6 +670,7 @@ export default function AdminDashboardPage() {
                                 <span className="fichas-sub" style={{ display: 'block', marginTop: 2 }}>
                                   DNI {item.nino_dni} · {item.edad} años
                                 </span>
+                                {esAdmin && nombreConNumeros(item) && <AvisoNombre />}
                                 <span className="lane-tag" style={{ marginTop: 2, fontWeight: 400 }}>
                                   <span className="lane-swatch" style={{ background: laneColor(item.colonia_id) }} />
                                   <span>{item.colonia_nombre}</span>
@@ -785,6 +816,7 @@ export default function AdminDashboardPage() {
                               <span className="fichas-sub" style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 Tutor: {item.padre_nombre}
                               </span>
+                              {esAdmin && nombreConNumeros(item) && <AvisoNombre />}
                             </span>
                             <span role="cell" className="col-nro">
                               <span className="ficha-badge">{item.nro_ficha}</span>

@@ -21,6 +21,10 @@ const SEXOS = [
   { id: 'X', label: 'X' }
 ];
 const MSG_OBLIGATORIA = 'Esta pregunta es obligatoria';
+const MSG_NOMBRE = 'Escribilo con letras, sin números.';
+
+// Misma regla que el servidor: letras y ningún número (a veces ponen el DNI en lugar del nombre)
+const nombreValido = (t) => !/\d/.test(t) && (t.trim().match(/\p{L}/gu) || []).length >= 2;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const VACIO = {
@@ -154,7 +158,9 @@ export default function FormularioOtrasInscripcionesPage({ actividadFija = '', o
     if (!datos.actividad) e.actividad = MSG_OBLIGATORIA;
     if (!datos.colonia_id) e.colonia_id = MSG_OBLIGATORIA;
     if (!datos.apellido.trim()) e.apellido = MSG_OBLIGATORIA;
+    else if (!nombreValido(datos.apellido)) e.apellido = MSG_NOMBRE;
     if (!datos.nombre.trim()) e.nombre = MSG_OBLIGATORIA;
+    else if (!nombreValido(datos.nombre)) e.nombre = MSG_NOMBRE;
     if (!datos.dni) e.dni = MSG_OBLIGATORIA;
     else if (datos.dni.length < 7) e.dni = 'Tiene que tener al menos 7 números';
     if (!datos.sexo) e.sexo = MSG_OBLIGATORIA;
