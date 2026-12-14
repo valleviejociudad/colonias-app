@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { AlertCircle, Check, CheckCircle2, Info, Loader2, Lock, Send, UserPlus } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, CheckCircle2, Info, Loader2, Send, UserPlus } from 'lucide-react';
 import { normalizarCelular, MSG_CELULAR } from '../../utils/celular';
 import { API_BASE, asset } from '../../config';
 import { useAuth } from '../../context/AuthContext';
@@ -14,7 +13,7 @@ import '../../styles/inscripcion-flyer.css';
 
 const ACTIVIDADES = [
   { id: 'aquagym', label: 'Aquagym' },
-  { id: 'discapacidad', label: 'Colonias (discapacidades)' }
+  { id: 'discapacidad', label: 'Colonia para personas con discapacidad' }
 ];
 const SEXOS = [
   { id: 'F', label: 'Femenino' },
@@ -102,10 +101,19 @@ function Seccion({ numero, titulo }) {
   );
 }
 
-export default function FormularioOtrasInscripcionesPage() {
+// Títulos cuando se llega desde /inscripcion con la actividad ya elegida
+const TITULOS = {
+  aquagym: 'Inscripción a Aquagym para adultos mayores',
+  discapacidad: 'Inscripción a la Colonia para personas con discapacidad'
+};
+
+// actividadFija: si viene de la pantalla "¿En qué colonia querés inscribirte?" de /inscripcion,
+// la actividad ya está elegida y no se vuelve a preguntar.
+export default function FormularioOtrasInscripcionesPage({ actividadFija = '', onCambiarColonia }) {
   const reduceMotion = useReducedMotion();
   const { token } = useAuth();
-  const [datos, setDatos] = useState(VACIO);
+  const vacio = { ...VACIO, actividad: actividadFija };
+  const [datos, setDatos] = useState(vacio);
   const [errores, setErrores] = useState({});
   const [colonias, setColonias] = useState([]);
   const [coloniasCargando, setColoniasCargando] = useState(true);
@@ -237,7 +245,7 @@ export default function FormularioOtrasInscripcionesPage() {
               className="md3-btn md3-btn-filled md3-btn-big"
               onClick={() => {
                 setCreada(null);
-                setDatos({ ...VACIO, colonia_id: colonias.length === 1 ? String(colonias[0].id) : '' });
+                setDatos({ ...vacio, colonia_id: colonias.length === 1 ? String(colonias[0].id) : '' });
                 setErrores({});
               }}
             >
@@ -262,10 +270,11 @@ export default function FormularioOtrasInscripcionesPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
         >
-          <h1>Inscripción a Aquagym y Colonias para personas con discapacidad</h1>
+          {onCambiarColonia && <BotonCambiarColonia onClick={onCambiarColonia} />}
+          <h1>{TITULOS[actividadFija] || 'Inscripción a Aquagym y Colonias para personas con discapacidad'}</h1>
           <p className="gf-desc">
-            Para todas las edades, en UTHGRA y Las Tejas. Completá los datos tal cual figuran en el DNI. Te lleva unos 3
-            minutos.
+            {actividadFija ? 'En UTHGRA y Las Tejas.' : 'Para todas las edades, en UTHGRA y Las Tejas.'} Completá los datos
+            tal cual figuran en el DNI. Te lleva unos 3 minutos.
           </p>
           <div className="gf-required-note">* Indica que la pregunta es obligatoria</div>
         </motion.div>
@@ -278,22 +287,24 @@ export default function FormularioOtrasInscripcionesPage() {
         )}
 
         <form onSubmit={enviar} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <Seccion numero={1} titulo="La actividad" />
+          <Seccion numero={1} titulo={actividadFija ? 'La sede' : 'La actividad'} />
 
-          <Pregunta field="actividad" title="¿A qué te inscribís?" required error={errores.actividad}>
-            <div className="gf-options">
-              {ACTIVIDADES.map((a) => (
-                <Opcion
-                  key={a.id}
-                  name="actividad"
-                  checked={datos.actividad === a.id}
-                  onChange={() => set('actividad', a.id)}
-                >
-                  {a.label}
-                </Opcion>
-              ))}
-            </div>
-          </Pregunta>
+          {!actividadFija && (
+            <Pregunta field="actividad" title="¿A qué te inscribís?" required error={errores.actividad}>
+              <div className="gf-options">
+                {ACTIVIDADES.map((a) => (
+                  <Opcion
+                    key={a.id}
+                    name="actividad"
+                    checked={datos.actividad === a.id}
+                    onChange={() => set('actividad', a.id)}
+                  >
+                    {a.label}
+                  </Opcion>
+                ))}
+              </div>
+            </Pregunta>
+          )}
 
           <Pregunta field="colonia_id" title="¿En qué sede?" required error={errores.colonia_id}>
             {coloniasCargando ? (
@@ -527,19 +538,23 @@ export default function FormularioOtrasInscripcionesPage() {
         </form>
 
         <p className="gf-footer-note">Formulario oficial de la Municipalidad de Valle Viejo · No necesitás crear una cuenta</p>
-        <p className="gf-footer-note" style={{ paddingTop: 0 }}>
-          <Link to="/login" className="fl-link-coord">
-            <Lock size={14} /> Ingreso para coordinadores
-          </Link>
-        </p>
         <Logos />
       </div>
     </div>
   );
 }
 
+// Vuelve a la pantalla "¿En qué colonia querés inscribirte?" de /inscripcion
+export function BotonCambiarColonia({ onClick }) {
+  return (
+    <button type="button" className="fl-cambiar-colonia" onClick={onClick}>
+      <ArrowLeft size={16} aria-hidden="true" /> Elegir otra colonia
+    </button>
+  );
+}
+
 // Cabecera y pie con el estilo del flyer (copia de los del formulario de las colonias, para no tocarlo)
-function Cabecera({ reduceMotion }) {
+export function Cabecera({ reduceMotion }) {
   useFondoTurquesa();
   return (
     <>
@@ -561,7 +576,7 @@ function Cabecera({ reduceMotion }) {
   );
 }
 
-function Logos() {
+export function Logos() {
   return (
     <footer className="cr-logos fl-logos no-print">
       <img src={asset('cuenta-regresiva/valle-viejo.png')} alt="Valle Viejo Ciudad" className="cr-logo-vv" width="520" height="333" />

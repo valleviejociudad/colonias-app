@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   AlertCircle,
@@ -10,7 +9,6 @@ import {
   Copy,
   Info,
   Loader2,
-  Lock,
   Send,
   UserPlus
 } from 'lucide-react';
@@ -18,6 +16,7 @@ import AlertaClimaticaBanner from '../../components/ui/AlertaClimaticaBanner';
 import FichaMedicaVerticalView from '../../components/ficha/FichaMedicaVerticalView';
 import LaneRope from '../../components/ui/LaneRope';
 import ComunidadWhatsAppCard from '../../components/ui/ComunidadWhatsAppCard';
+import { BotonCambiarColonia } from './FormularioOtrasInscripcionesPage';
 import { normalizarCelular, MSG_CELULAR } from '../../utils/celular';
 import { API_BASE, BASE_PATH, asset } from '../../config';
 import { useAuth } from '../../context/AuthContext';
@@ -58,10 +57,15 @@ const VACUNAS = [
 
 const MSG_OBLIGATORIA = 'Esta pregunta es obligatoria';
 
-// Las colonias son para chicos y chicas de hasta 14 años
+// Las colonias son para chicos y chicas de 5 a 14 años
+const EDAD_MINIMA = 5;
 const EDAD_MAXIMA = 14;
-const msgEdadMaxima = (edad) =>
-  `Las colonias son para chicos y chicas de hasta ${EDAD_MAXIMA} años. Con ${edad} años no se puede inscribir.`;
+const msgEdad = (edad) => {
+  if (edad < 0) return 'Revisá la fecha de nacimiento: no puede ser una fecha futura.';
+  if (edad < EDAD_MINIMA)
+    return `Las colonias son para chicos y chicas de ${EDAD_MINIMA} a ${EDAD_MAXIMA} años. Con ${edad} ${edad === 1 ? 'año' : 'años'} todavía no se puede inscribir; revisá la fecha de nacimiento.`;
+  return `Las colonias son para chicos y chicas de ${EDAD_MINIMA} a ${EDAD_MAXIMA} años. Con ${edad} años no se puede inscribir.`;
+};
 
 /* ---------- Piezas reutilizables estilo Google Forms ---------- */
 
@@ -114,7 +118,7 @@ function Opcion({ name, checked, onChange, children, sub, danger, required, type
 
 /* ---------- Página ---------- */
 
-export default function FormularioInscripcionPage() {
+export default function FormularioInscripcionPage({ onCambiarColonia }) {
   const reduceMotion = useReducedMotion();
   // Si quien carga es personal logueado, se manda su sesión: puede cargar fichas aunque la inscripción pública esté cerrada
   const { token } = useAuth();
@@ -169,9 +173,9 @@ export default function FormularioInscripcionPage() {
     circunferencia_cintura: ''
   });
 
-  // Con 15 años o más no se puede seguir: se avisa al momento y "Siguiente" no deja avanzar
+  // Fuera de 5 a 14 años no se puede seguir: se avisa al momento y "Siguiente" no deja avanzar
   const edadNum = nino.edad === '' ? null : Number(nino.edad);
-  const pasaEdad = edadNum !== null && edadNum > EDAD_MAXIMA;
+  const pasaEdad = edadNum !== null && (edadNum < EDAD_MINIMA || edadNum > EDAD_MAXIMA);
 
   const [medica, setMedica] = useState(() => {
     const base = {
@@ -241,7 +245,7 @@ export default function FormularioInscripcionPage() {
       let age = today.getFullYear() - birth.getFullYear();
       const m = today.getMonth() - birth.getMonth();
       if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
-      if (age >= 0 && age < 100) edadCalc = String(age);
+      if (age < 100) edadCalc = String(age);
     }
     setNino((prev) => ({ ...prev, fecha_nacimiento: val, edad: edadCalc }));
   };
@@ -287,7 +291,7 @@ export default function FormularioInscripcionPage() {
     let primero = null;
     ['nacimiento', 'edad'].forEach((id) => {
       const el = root.querySelector(`#${id}`);
-      if (el) el.setCustomValidity(pasaEdad ? msgEdadMaxima(edadNum) : '');
+      if (el) el.setCustomValidity(pasaEdad ? msgEdad(edadNum) : '');
     });
     root.querySelectorAll('input, select, textarea').forEach((el) => {
       if (el.checkValidity()) return;
@@ -353,7 +357,7 @@ export default function FormularioInscripcionPage() {
     }
 
     if (pasaEdad) {
-      setErrorMsg(msgEdadMaxima(edadNum));
+      setErrorMsg(msgEdad(edadNum));
       scrollArriba();
       return;
     }
@@ -500,6 +504,7 @@ export default function FormularioInscripcionPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
         >
+          {onCambiarColonia && <BotonCambiarColonia onClick={onCambiarColonia} />}
           <h1>Inscripción a las Colonias de Verano</h1>
           <p className="gf-desc">
             Completá la autorización y la ficha de salud de tu hijo/a para las Colonias de Verano de la
@@ -815,6 +820,7 @@ export default function FormularioInscripcionPage() {
                       className="gf-input"
                       type="date"
                       value={nino.fecha_nacimiento}
+                      max={new Date().toLocaleDateString('en-CA')}
                       onChange={(e) => handleFechaNacimientoChange(e.target.value)}
                       required
                     />
@@ -826,7 +832,7 @@ export default function FormularioInscripcionPage() {
                     {pasaEdad && !errores.nacimiento && !errores.edad && (
                       <div className="notice danger" role="alert" style={{ marginTop: 14 }}>
                         <AlertCircle size={22} />
-                        <span>{msgEdadMaxima(edadNum)}</span>
+                        <span>{msgEdad(edadNum)}</span>
                       </div>
                     )}
                   </Pregunta>
@@ -838,7 +844,8 @@ export default function FormularioInscripcionPage() {
                         className="gf-input short"
                         type="number"
                         inputMode="numeric"
-                        min="3"
+                        min={EDAD_MINIMA}
+                        max={EDAD_MAXIMA}
                         placeholder="Tu respuesta"
                         value={nino.edad}
                         onChange={(e) => setNino({ ...nino, edad: e.target.value })}
@@ -1191,11 +1198,6 @@ export default function FormularioInscripcionPage() {
 
         <p className="gf-footer-note">
           Formulario oficial de la Municipalidad de Valle Viejo · No necesitás crear una cuenta
-        </p>
-        <p className="gf-footer-note" style={{ paddingTop: 0 }}>
-          <Link to="/login" className="fl-link-coord">
-            <Lock size={14} /> Ingreso para coordinadores
-          </Link>
         </p>
         <FlyerLogos />
       </div>

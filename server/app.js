@@ -529,6 +529,7 @@ app.get('/api/fichas/publica/:token', consultaPublicaLimiter, (req, res) => {
   res.json(full);
 });
 
+const EDAD_MINIMA_COLONIA = 5;
 const EDAD_MAXIMA_COLONIA = 14;
 
 app.post('/api/inscripciones', inscripcionLimiter, (req, res) => {
@@ -551,7 +552,7 @@ app.post('/api/inscripciones', inscripcionLimiter, (req, res) => {
     });
   }
 
-  // Las colonias son para chicos y chicas de hasta 14 años (la edad se calcula de la fecha de nacimiento si está)
+  // Las colonias son para chicos y chicas de 5 a 14 años (la edad se calcula de la fecha de nacimiento si está)
   let edadNino = Number(nino.edad);
   const nacimiento = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(nino.fecha_nacimiento || ''));
   if (nacimiento) {
@@ -559,9 +560,12 @@ app.post('/api/inscripciones', inscripcionLimiter, (req, res) => {
     const [a, m, d] = nacimiento.slice(1).map(Number);
     edadNino = hoyA - a - (hoyM < m || (hoyM === m && hoyD < d) ? 1 : 0);
   }
-  if (Number.isFinite(edadNino) && edadNino > EDAD_MAXIMA_COLONIA) {
+  if (!Number.isFinite(edadNino) || edadNino < EDAD_MINIMA_COLONIA || edadNino > EDAD_MAXIMA_COLONIA) {
     return res.status(400).json({
-      error: `Las colonias son para chicos y chicas de hasta ${EDAD_MAXIMA_COLONIA} años. Con ${edadNino} años no se puede inscribir.`
+      error:
+        Number.isFinite(edadNino) && edadNino < 0
+          ? 'Revisá la fecha de nacimiento: no puede ser una fecha futura.'
+          : `Las colonias son para chicos y chicas de ${EDAD_MINIMA_COLONIA} a ${EDAD_MAXIMA_COLONIA} años. Revisá la fecha de nacimiento.`
     });
   }
 
@@ -1095,7 +1099,7 @@ app.put('/api/comunidad', authMiddleware, requireRole('admin'), (req, res) => {
 
 const ACTIVIDADES_OTRAS = {
   aquagym: 'Aquagym',
-  discapacidad: 'Colonias (discapacidades)'
+  discapacidad: 'Colonia para personas con discapacidad'
 };
 const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -1118,7 +1122,7 @@ app.post('/api/otras-inscripciones', inscripcionLimiter, (req, res) => {
 
   const actividad = String(b.actividad || '');
   if (!ACTIVIDADES_OTRAS[actividad]) {
-    return res.status(400).json({ error: 'Elegí si te inscribís a Aquagym o a Colonias (discapacidades).' });
+    return res.status(400).json({ error: 'Elegí si te inscribís a Aquagym o a la Colonia para personas con discapacidad.' });
   }
   const colonia = queryOne('SELECT id, nombre FROM colonias WHERE id = ? AND activa = 1', [Number(b.colonia_id)]);
   if (!colonia) return res.status(400).json({ error: 'Elegí la sede: UTHGRA o Las Tejas.' });

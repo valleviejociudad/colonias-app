@@ -495,7 +495,7 @@ export default function AdminDashboardPage() {
                         </p>
                       </div>
                       {!isMobileView && (
-                        <Link to="/inscripcion" className="md3-btn" style={{ background: '#fff', color: 'var(--pool-ink)' }}>
+                        <Link to="/inscripcion?tipo=ninos" className="md3-btn" style={{ background: '#fff', color: 'var(--pool-ink)' }}>
                           <Plus size={18} /> Cargar nueva ficha
                         </Link>
                       )}
@@ -961,7 +961,7 @@ export default function AdminDashboardPage() {
         {isMobileView && activeTab === 'fichas' && !fichaSeleccionada && expandedMobileCardId === null && (
           <MotionLink
             key="fab"
-            to="/inscripcion"
+            to="/inscripcion?tipo=ninos"
             className="mobile-fab no-print"
             aria-label="Cargar nueva ficha"
             initial={reduceMotion ? false : { opacity: 0, scale: 0.9, y: 8 }}
