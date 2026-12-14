@@ -4,6 +4,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, Eye, EyeOff, Loader2, LogIn, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { asset } from '../../config';
+import { FondoFlyer, useFondoTurquesa } from '../public/CuentaRegresivaPage';
+import '../../styles/inscripcion-flyer.css';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -15,6 +17,7 @@ export default function LoginPage() {
   const [verPassword, setVerPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  useFondoTurquesa();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -31,102 +34,117 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="login-page">
-      <div className="gf-water login-water">
-        <div className="gf-water-logos">
-          <span className="logo-chip"><img src={asset('logodeporte.png')} alt="Deporte Valle Viejo" /></span>
-          <span className="logo-chip">
-            <img src={asset('logovalleviejociudad.png')} alt="Municipalidad de Valle Viejo" />
-          </span>
-        </div>
+    <div className={`gf-page-wrapper insc-flyer login-flyer${reduceMotion ? ' is-still' : ''}`}>
+      <div className="fl-fondo" aria-hidden="true">
+        <FondoFlyer cantidadBurbujas={8} />
       </div>
 
-      <motion.main
-        className="gf-card gf-title-card login-card"
-        initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-      >
-        <img src={asset('coloniaslogo2027-web.png')} alt="Colonias de Verano" className="login-logo" />
-        <h1 style={{ fontSize: '1.6rem', fontWeight: 800, textAlign: 'center' }}>Panel de coordinación</h1>
-        <p style={{ textAlign: 'center', color: 'var(--ink-2)', marginTop: 6 }}>
-          Ingresá con tu correo o usuario y tu contraseña municipal.
-        </p>
+      <header className="fl-head login-fl-head">
+        <motion.img
+          src={asset('coloniaslogo2027-web.png')}
+          alt="Colonias de Verano"
+          width="1200"
+          height="688"
+          initial={reduceMotion ? false : { opacity: 0, scale: 0.6, rotate: -8 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 180, damping: 13 }}
+        />
+      </header>
 
-        <div className="lane-divider" style={{ margin: '20px 0' }} />
+      <div className="gf-container login-fl-container">
+        <motion.main
+          className="gf-card gf-title-card login-fl-card"
+          initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
+        >
+          <h1>Panel de coordinación</h1>
+          <p className="gf-desc">Ingresá con tu correo o usuario y tu contraseña municipal.</p>
 
-        {error && (
-          <motion.div
-            className="notice danger"
-            role="alert"
-            style={{ marginBottom: 16 }}
-            initial={reduceMotion ? false : { opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <AlertCircle size={20} />
-            <span>{error}</span>
-          </motion.div>
-        )}
+          <div className="fl-separador" aria-hidden="true" />
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div className="md3-field">
-            <label className="md3-label" htmlFor="login-email">
-              Correo o usuario
-            </label>
-            <input
-              id="login-email"
-              className="md3-input"
-              type="text"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              autoComplete="username"
-              enterKeyHint="next"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
+          {error && (
+            <motion.div
+              className="notice danger"
+              role="alert"
+              style={{ marginBottom: 16 }}
+              initial={reduceMotion ? false : { opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              <AlertCircle size={20} />
+              <span>{error}</span>
+            </motion.div>
+          )}
 
-          <div className="md3-field">
-            <label className="md3-label" htmlFor="login-pass">
-              Contraseña
-            </label>
-            <div style={{ position: 'relative' }}>
+          <form onSubmit={handleSubmit} className="login-fl-form">
+            <div className="login-fl-field">
+              <label className="gf-q-title" htmlFor="login-email">
+                Correo o usuario
+              </label>
               <input
-                id="login-pass"
-                className="md3-input"
-                style={{ paddingRight: 52 }}
-                type={verPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                enterKeyHint="go"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                id="login-email"
+                className="gf-input"
+                type="text"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                autoComplete="username"
+                enterKeyHint="next"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
               />
-              <button
-                type="button"
-                className="pass-toggle"
-                onClick={() => setVerPassword((v) => !v)}
-                aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              >
-                {verPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-              </button>
             </div>
-          </div>
 
-          <button type="submit" className="md3-btn md3-btn-filled md3-btn-big" disabled={loading} style={{ width: '100%', marginTop: 4 }}>
-            {loading ? <Loader2 size={20} className="spin" /> : <LogIn size={20} />}
-            {loading ? 'Ingresando…' : 'Ingresar'}
-          </button>
-        </form>
+            <div className="login-fl-field">
+              <label className="gf-q-title" htmlFor="login-pass">
+                Contraseña
+              </label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  id="login-pass"
+                  className="gf-input"
+                  style={{ paddingRight: 56 }}
+                  type={verPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  enterKeyHint="go"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="pass-toggle"
+                  onClick={() => setVerPassword((v) => !v)}
+                  aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                >
+                  {verPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
+            </div>
 
-        <div style={{ marginTop: 18, textAlign: 'center' }}>
-          <Link to="/inscripcion" className="md3-btn md3-btn-text">
+            <button type="submit" className="md3-btn md3-btn-filled md3-btn-big login-fl-submit" disabled={loading}>
+              {loading ? <Loader2 size={20} className="spin" /> : <LogIn size={20} />}
+              {loading ? 'Ingresando…' : 'Ingresar'}
+            </button>
+          </form>
+        </motion.main>
+
+        <div className="login-fl-volver">
+          <Link to="/inscripcion" className="fl-link-coord">
             <ArrowLeft size={18} /> Ir al formulario de inscripción
           </Link>
         </div>
-      </motion.main>
+
+        <footer className="login-fl-logos">
+          <span className="login-fl-logo">
+            <img src={asset('logodeporte.png')} alt="Deporte Valle Viejo" />
+          </span>
+          <span className="login-fl-logo">
+            <img src={asset('logovalleviejociudad.png')} alt="Municipalidad de Valle Viejo" />
+          </span>
+        </footer>
+      </div>
     </div>
   );
 }

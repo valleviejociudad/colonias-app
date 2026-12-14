@@ -476,3 +476,37 @@
 }
 .fl-cambiar-colonia:hover { background: var(--fl-azul-claro); }
 .fl-cambiar-colonia:focus-visible { outline: 3px solid var(--fl-azul); outline-offset: 2px; }
+
+/* ==========================================================================
+ * Pantalla de ingreso al panel (/login) con la misma estética
+ * ========================================================================== */
+.login-flyer .fl-head img { width: min(70vw, 340px); }
+.login-fl-container { max-width: 460px; }
+.login-fl-card { padding: 26px 24px 24px; }
+.login-fl-card h1 { text-align: center; }
+.login-fl-card .gf-desc { text-align: center; margin-top: 6px; }
+.login-fl-card .fl-separador { margin: 18px 0 20px; }
+.login-fl-form { display: flex; flex-direction: column; gap: 16px; }
+.login-fl-field .gf-input { width: 100%; margin-top: 8px; }
+.login-flyer .pass-toggle { color: var(--fl-azul-fuerte); border-radius: 12px; margin-top: 4px; }
+.login-flyer .pass-toggle:active { background: var(--fl-azul-claro); }
+.login-fl-submit { width: 100%; margin-top: 6px; }
+.login-fl-volver { display: flex; justify-content: center; }
+.login-fl-volver .fl-link-coord { padding: 0 14px; border-radius: 999px; font-weight: 600; text-decoration: none; }
+.login-fl-volver .fl-link-coord:hover { background: rgba(255, 255, 255, 0.3); }
+.login-fl-volver .fl-link-coord:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.login-fl-logos {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+.login-fl-logo {
+  display: inline-flex;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--fl-papel);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.6), 0 6px 14px rgba(0, 70, 90, 0.16);
+}
+.login-fl-logo img { display: block; height: 38px; width: auto; }

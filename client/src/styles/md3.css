@@ -629,19 +629,7 @@ md-chip-set { display: flex; flex-wrap: wrap; gap: 8px; }
 }
 .link-chip:active { transform: scale(0.97); }
 
-/* Login */
-.login-page { min-height: 100svh; padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
-.login-water { height: calc(200px + env(safe-area-inset-top, 0px)); }
-.login-card {
-  position: relative;
-  z-index: 2;
-  max-width: 440px;
-  margin: -64px auto 0;
-  width: calc(100% - 24px);
-  padding: 26px 26px 22px;
-  box-shadow: var(--shadow-2);
-}
-.login-logo { display: block; height: 64px; width: auto; margin: 0 auto 14px; object-fit: contain; }
+/* Login (el resto del estilo está en inscripcion-flyer.css) */
 .pass-toggle {
   position: absolute;
   right: 4px;
