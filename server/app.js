@@ -708,139 +708,207 @@ app.post('/api/inscripciones', inscripcionLimiter, (req, res) => {
   res.status(201).json(creada);
 });
 
+// Campos que puede cambiar quien tiene "Editar fichas" sin ser admin: solo el control de salud.
+// El admin puede cambiar cualquier dato de la ficha.
+const CAMPOS_CONTROL_SALUD = {
+  raiz: ['firma_profesional_texto'],
+  nino: ['peso', 'talla', 'imc', 'presion_alta', 'presion_baja', 'presion_arterial', 'circunferencia_cintura', 'esquema_vacunacion'],
+  medica: ['observaciones', 'antecedentes_personales'],
+  padre: []
+};
+
 app.put('/api/inscripciones/:id', authMiddleware, requirePermiso('editar_fichas', 'No tenés permiso para editar fichas.'), (req, res) => {
   const { id } = req.params;
-  const { colonia_id, autorizado, firma_padre_texto, firma_profesional_texto, padre = {}, nino = {}, medica = {} } = req.body;
-  const { runQuery } = getDb();
+  const { colonia_id, autorizado, firma_padre_texto, firma_profesional_texto } = req.body;
+  const padre = { ...(req.body.padre || {}) };
+  const nino = { ...(req.body.nino || {}) };
+  const medica = { ...(req.body.medica || {}) };
+  const { queryOne, runQuery, transaction } = getDb();
 
-  if (colonia_id !== undefined || autorizado !== undefined || firma_padre_texto !== undefined || firma_profesional_texto !== undefined) {
-    runQuery(
-      `UPDATE inscripciones SET
-        colonia_id = COALESCE(?, colonia_id),
-        autorizado = COALESCE(?, autorizado),
-        firma_padre_texto = COALESCE(?, firma_padre_texto),
-        firma_profesional_texto = COALESCE(?, firma_profesional_texto)
-       WHERE id = ?`,
-      [
-        colonia_id ?? null,
-        autorizado !== undefined ? (autorizado ? 1 : 0) : null,
-        firma_padre_texto ?? null,
-        firma_profesional_texto ?? null,
-        id
-      ]
-    );
+  const actual = queryOne(
+    `SELECT i.id, n.dni, n.fecha_nacimiento FROM inscripciones i
+     LEFT JOIN datos_nino n ON n.inscripcion_id = i.id WHERE i.id = ?`,
+    [id]
+  );
+  if (!actual) return res.status(404).json({ error: 'Ficha médica no encontrada' });
+
+  const esAdmin = req.user?.rol === 'admin';
+  if (!esAdmin) {
+    const raizPedida = Object.keys(req.body).filter((k) => !['padre', 'nino', 'medica'].includes(k));
+    const fueraDePermiso =
+      raizPedida.some((k) => !CAMPOS_CONTROL_SALUD.raiz.includes(k)) ||
+      ['padre', 'nino', 'medica'].some((grupo) =>
+        Object.keys(req.body[grupo] || {}).some((k) => !CAMPOS_CONTROL_SALUD[grupo].includes(k))
+      );
+    if (fueraDePermiso) {
+      return res.status(403).json({ error: 'Solo el admin puede cambiar los datos de la inscripción. Vos podés editar el control de salud.' });
+    }
   }
 
-  if (Object.keys(padre).length > 0) {
-    runQuery(
-      `UPDATE datos_padre SET
-        apellido_nombre = COALESCE(?, apellido_nombre),
-        parentesco = COALESCE(?, parentesco),
-        dni = COALESCE(?, dni),
-        telefono = COALESCE(?, telefono),
-        whatsapp = COALESCE(?, whatsapp),
-        email = COALESCE(?, email),
-        contacto_urgencia = COALESCE(?, contacto_urgencia)
-       WHERE inscripcion_id = ?`,
-      [
-        padre.apellido_nombre ?? null,
-        padre.parentesco ?? null,
-        padre.dni ?? null,
-        padre.telefono ?? null,
-        padre.whatsapp ?? null,
-        padre.email ?? null,
-        padre.contacto_urgencia ?? null,
-        id
-      ]
+  // Validaciones de los datos que solo cambia el admin
+  if (colonia_id !== undefined && !queryOne('SELECT id FROM colonias WHERE id = ?', [Number(colonia_id)])) {
+    return res.status(400).json({ error: 'La colonia elegida no existe.' });
+  }
+  for (const [obj, campo, nombre] of [
+    [nino, 'apellido_nombre', 'el nombre del niño/a'],
+    [padre, 'apellido_nombre', 'el nombre del padre, madre o tutor']
+  ]) {
+    if (obj[campo] !== undefined) {
+      obj[campo] = String(obj[campo]).trim();
+      if (!obj[campo]) return res.status(400).json({ error: `Falta ${nombre}.` });
+    }
+  }
+  if (nino.dni !== undefined) {
+    nino.dni = String(nino.dni).replace(/\D/g, '');
+    if (nino.dni.length < 7 || nino.dni.length > 9) {
+      return res.status(400).json({ error: 'Revisá el DNI del niño/a: tiene que tener entre 7 y 9 números.' });
+    }
+    const dup = queryOne(
+      `SELECT i.nro_ficha FROM datos_nino n JOIN inscripciones i ON i.id = n.inscripcion_id
+       WHERE REPLACE(REPLACE(n.dni, '.', ''), ' ', '') = ? AND n.inscripcion_id <> ?`,
+      [nino.dni, Number(id)]
     );
+    if (dup) return res.status(409).json({ error: `Ya hay otra ficha con ese DNI (${dup.nro_ficha}).` });
+  }
+  if (padre.dni !== undefined) padre.dni = String(padre.dni).replace(/\D/g, '');
+  if (padre.telefono !== undefined || padre.whatsapp !== undefined) {
+    const celular = normalizarCelular(padre.telefono ?? padre.whatsapp);
+    if (!celular) {
+      return res.status(400).json({ error: 'Revisá el celular: con código de área, sin 0 ni 15. Por ejemplo: 3834512345.' });
+    }
+    padre.telefono = celular;
+    padre.whatsapp = `549${celular}`;
+  }
+  // Si cambia la fecha de nacimiento se recalcula la edad (misma regla que al inscribir)
+  if (nino.fecha_nacimiento !== undefined && nino.fecha_nacimiento !== actual.fecha_nacimiento) {
+    const nacimiento = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(nino.fecha_nacimiento));
+    if (!nacimiento) return res.status(400).json({ error: 'Revisá la fecha de nacimiento.' });
+    const [hoyA, hoyM, hoyD] = ahoraArgentina().slice(0, 10).split('-').map(Number);
+    const [a, m, d] = nacimiento.slice(1).map(Number);
+    const edad = hoyA - a - (hoyM < m || (hoyM === m && hoyD < d) ? 1 : 0);
+    if (edad < 0) return res.status(400).json({ error: 'Revisá la fecha de nacimiento: no puede ser una fecha futura.' });
+    if (edad < EDAD_MINIMA_COLONIA || edad > EDAD_MAXIMA_COLONIA) {
+      return res.status(400).json({
+        error: `Las colonias son para chicos y chicas de ${EDAD_MINIMA_COLONIA} a ${EDAD_MAXIMA_COLONIA} años. Revisá la fecha de nacimiento.`
+      });
+    }
+    nino.edad = edad;
+  }
+  if (nino.sexo !== undefined && !['M', 'F'].includes(nino.sexo)) {
+    return res.status(400).json({ error: 'Elegí si es nene o nena.' });
   }
 
-  if (Object.keys(nino).length > 0) {
-    runQuery(
-      `UPDATE datos_nino SET
-        apellido_nombre = COALESCE(?, apellido_nombre),
-        fecha_nacimiento = COALESCE(?, fecha_nacimiento),
-        edad = COALESCE(?, edad),
-        domicilio = COALESCE(?, domicilio),
-        tiene_obra_social = COALESCE(?, tiene_obra_social),
-        obra_social_nombre = COALESCE(?, obra_social_nombre),
-        esquema_vacunacion = COALESCE(?, esquema_vacunacion),
-        telefono_nino = COALESCE(?, telefono_nino),
-        presion_arterial = COALESCE(?, presion_arterial),
-        presion_alta = COALESCE(?, presion_alta),
-        presion_baja = COALESCE(?, presion_baja),
-        peso = COALESCE(?, peso),
-        talla = COALESCE(?, talla),
-        imc = COALESCE(?, imc),
-        circunferencia_cintura = COALESCE(?, circunferencia_cintura)
-       WHERE inscripcion_id = ?`,
-      [
-        nino.apellido_nombre ?? null,
-        nino.fecha_nacimiento ?? null,
-        nino.edad ?? null,
-        nino.domicilio ?? null,
-        nino.tiene_obra_social !== undefined ? (nino.tiene_obra_social ? 1 : 0) : null,
-        nino.obra_social_nombre ?? null,
-        nino.esquema_vacunacion ?? null,
-        nino.telefono_nino ?? null,
-        nino.presion_arterial ?? null,
-        nino.presion_alta ?? null,
-        nino.presion_baja ?? null,
-        nino.peso ?? null,
-        nino.talla ?? null,
-        nino.imc ?? null,
-        nino.circunferencia_cintura ?? null,
-        id
-      ]
-    );
+  const bool = (v) => (v !== undefined ? (v ? 1 : 0) : null);
+
+  try {
+    transaction(() => {
+      if (colonia_id !== undefined || autorizado !== undefined || firma_padre_texto !== undefined || firma_profesional_texto !== undefined) {
+        runQuery(
+          `UPDATE inscripciones SET
+            colonia_id = COALESCE(?, colonia_id),
+            autorizado = COALESCE(?, autorizado),
+            firma_padre_texto = COALESCE(?, firma_padre_texto),
+            firma_profesional_texto = COALESCE(?, firma_profesional_texto)
+           WHERE id = ?`,
+          [colonia_id !== undefined ? Number(colonia_id) : null, bool(autorizado), firma_padre_texto ?? null, firma_profesional_texto ?? null, id]
+        );
+      }
+
+      if (Object.keys(padre).length > 0) {
+        runQuery(
+          `UPDATE datos_padre SET
+            apellido_nombre = COALESCE(?, apellido_nombre),
+            parentesco = COALESCE(?, parentesco),
+            dni = COALESCE(?, dni),
+            telefono = COALESCE(?, telefono),
+            whatsapp = COALESCE(?, whatsapp),
+            email = COALESCE(?, email),
+            contacto_urgencia = COALESCE(?, contacto_urgencia)
+           WHERE inscripcion_id = ?`,
+          [
+            padre.apellido_nombre ?? null,
+            padre.parentesco ?? null,
+            padre.dni ?? null,
+            padre.telefono ?? null,
+            padre.whatsapp ?? null,
+            padre.email ?? null,
+            padre.contacto_urgencia ?? null,
+            id
+          ]
+        );
+      }
+
+      if (Object.keys(nino).length > 0) {
+        runQuery(
+          `UPDATE datos_nino SET
+            apellido_nombre = COALESCE(?, apellido_nombre),
+            dni = COALESCE(?, dni),
+            sexo = COALESCE(?, sexo),
+            fecha_nacimiento = COALESCE(?, fecha_nacimiento),
+            edad = COALESCE(?, edad),
+            domicilio = COALESCE(?, domicilio),
+            tiene_obra_social = COALESCE(?, tiene_obra_social),
+            obra_social_nombre = COALESCE(?, obra_social_nombre),
+            esquema_vacunacion = COALESCE(?, esquema_vacunacion),
+            telefono_nino = COALESCE(?, telefono_nino),
+            presion_arterial = COALESCE(?, presion_arterial),
+            presion_alta = COALESCE(?, presion_alta),
+            presion_baja = COALESCE(?, presion_baja),
+            peso = COALESCE(?, peso),
+            talla = COALESCE(?, talla),
+            imc = COALESCE(?, imc),
+            circunferencia_cintura = COALESCE(?, circunferencia_cintura)
+           WHERE inscripcion_id = ?`,
+          [
+            nino.apellido_nombre ?? null,
+            nino.dni ?? null,
+            nino.sexo ?? null,
+            nino.fecha_nacimiento ?? null,
+            nino.edad ?? null,
+            nino.domicilio ?? null,
+            bool(nino.tiene_obra_social),
+            nino.obra_social_nombre ?? null,
+            nino.esquema_vacunacion ?? null,
+            nino.telefono_nino ?? null,
+            nino.presion_arterial ?? null,
+            nino.presion_alta ?? null,
+            nino.presion_baja ?? null,
+            nino.peso ?? null,
+            nino.talla ?? null,
+            nino.imc ?? null,
+            nino.circunferencia_cintura ?? null,
+            id
+          ]
+        );
+      }
+
+      if (Object.keys(medica).length > 0) {
+        const PATOLOGIAS = ['alergias', 'cardiacas', 'rinones', 'oncologicas', 'tiroides', 'asmas', 'diabetes', 'neurologicas', 'oftalmologicas', 'auditivas', 'celiaquia', 'discapacidad', 'otras'];
+        runQuery(
+          `UPDATE ficha_medica SET
+            recibe_atencion_medica = COALESCE(?, recibe_atencion_medica),
+            atencion_medica_detalle = COALESCE(?, atencion_medica_detalle),
+            ${PATOLOGIAS.map((p) => `${p}_si = COALESCE(?, ${p}_si), ${p}_cual = COALESCE(?, ${p}_cual)`).join(',\n            ')},
+            antecedentes_personales = COALESCE(?, antecedentes_personales),
+            observaciones = COALESCE(?, observaciones)
+           WHERE inscripcion_id = ?`,
+          [
+            bool(medica.recibe_atencion_medica),
+            medica.atencion_medica_detalle ?? null,
+            ...PATOLOGIAS.flatMap((p) => [bool(medica[`${p}_si`]), medica[`${p}_cual`] ?? null]),
+            medica.antecedentes_personales ?? null,
+            medica.observaciones ?? null,
+            id
+          ]
+        );
+      }
+    });
+  } catch (err) {
+    console.error('Error al editar inscripción:', err.message);
+    return res.status(500).json({ error: 'No se pudieron guardar los cambios. Probá de nuevo.' });
   }
 
-  if (Object.keys(medica).length > 0) {
-    runQuery(
-      `UPDATE ficha_medica SET
-        recibe_atencion_medica = COALESCE(?, recibe_atencion_medica),
-        atencion_medica_detalle = COALESCE(?, atencion_medica_detalle),
-        alergias_si = COALESCE(?, alergias_si), alergias_cual = COALESCE(?, alergias_cual),
-        cardiacas_si = COALESCE(?, cardiacas_si), cardiacas_cual = COALESCE(?, cardiacas_cual),
-        rinones_si = COALESCE(?, rinones_si), rinones_cual = COALESCE(?, rinones_cual),
-        oncologicas_si = COALESCE(?, oncologicas_si), oncologicas_cual = COALESCE(?, oncologicas_cual),
-        tiroides_si = COALESCE(?, tiroides_si), tiroides_cual = COALESCE(?, tiroides_cual),
-        asmas_si = COALESCE(?, asmas_si), asmas_cual = COALESCE(?, asmas_cual),
-        diabetes_si = COALESCE(?, diabetes_si), diabetes_cual = COALESCE(?, diabetes_cual),
-        neurologicas_si = COALESCE(?, neurologicas_si), neurologicas_cual = COALESCE(?, neurologicas_cual),
-        oftalmologicas_si = COALESCE(?, oftalmologicas_si), oftalmologicas_cual = COALESCE(?, oftalmologicas_cual),
-        auditivas_si = COALESCE(?, auditivas_si), auditivas_cual = COALESCE(?, auditivas_cual),
-        celiaquia_si = COALESCE(?, celiaquia_si), celiaquia_cual = COALESCE(?, celiaquia_cual),
-        discapacidad_si = COALESCE(?, discapacidad_si), discapacidad_cual = COALESCE(?, discapacidad_cual),
-        otras_si = COALESCE(?, otras_si), otras_cual = COALESCE(?, otras_cual),
-        antecedentes_personales = COALESCE(?, antecedentes_personales),
-        observaciones = COALESCE(?, observaciones)
-       WHERE inscripcion_id = ?`,
-      [
-        medica.recibe_atencion_medica !== undefined ? (medica.recibe_atencion_medica ? 1 : 0) : null,
-        medica.atencion_medica_detalle ?? null,
-        medica.alergias_si !== undefined ? (medica.alergias_si ? 1 : 0) : null, medica.alergias_cual ?? null,
-        medica.cardiacas_si !== undefined ? (medica.cardiacas_si ? 1 : 0) : null, medica.cardiacas_cual ?? null,
-        medica.rinones_si !== undefined ? (medica.rinones_si ? 1 : 0) : null, medica.rinones_cual ?? null,
-        medica.oncologicas_si !== undefined ? (medica.oncologicas_si ? 1 : 0) : null, medica.oncologicas_cual ?? null,
-        medica.tiroides_si !== undefined ? (medica.tiroides_si ? 1 : 0) : null, medica.tiroides_cual ?? null,
-        medica.asmas_si !== undefined ? (medica.asmas_si ? 1 : 0) : null, medica.asmas_cual ?? null,
-        medica.diabetes_si !== undefined ? (medica.diabetes_si ? 1 : 0) : null, medica.diabetes_cual ?? null,
-        medica.neurologicas_si !== undefined ? (medica.neurologicas_si ? 1 : 0) : null, medica.neurologicas_cual ?? null,
-        medica.oftalmologicas_si !== undefined ? (medica.oftalmologicas_si ? 1 : 0) : null, medica.oftalmologicas_cual ?? null,
-        medica.auditivas_si !== undefined ? (medica.auditivas_si ? 1 : 0) : null, medica.auditivas_cual ?? null,
-        medica.celiaquia_si !== undefined ? (medica.celiaquia_si ? 1 : 0) : null, medica.celiaquia_cual ?? null,
-        medica.discapacidad_si !== undefined ? (medica.discapacidad_si ? 1 : 0) : null, medica.discapacidad_cual ?? null,
-        medica.otras_si !== undefined ? (medica.otras_si ? 1 : 0) : null, medica.otras_cual ?? null,
-        medica.antecedentes_personales ?? null,
-        medica.observaciones ?? null,
-        id
-      ]
-    );
-  }
-
-  const updated = getFullInscripcionById(id);
-  res.json(updated);
+  res.json(getFullInscripcionById(id));
 });
 
 app.delete('/api/inscripciones/:id', authMiddleware, requirePermiso('eliminar_fichas', 'No tenés permiso para eliminar fichas.'), (req, res) => {

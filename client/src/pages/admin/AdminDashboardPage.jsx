@@ -26,6 +26,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import AlertaClimaticaBanner from '../../components/ui/AlertaClimaticaBanner';
 import FichaMedicaVerticalView from '../../components/ficha/FichaMedicaVerticalView';
+import EditarFichaCompleta from '../../components/ficha/EditarFichaCompleta';
 import EstadisticasPanel from '../../components/stats/EstadisticasPanel';
 import GaleriaPanel from '../../components/galeria/GaleriaPanel';
 import AvisosClimaPanel from '../../components/clima/AvisosClimaPanel';
@@ -197,6 +198,29 @@ export default function AdminDashboardPage() {
         return;
       }
       setErrorOperacion('No se pudo eliminar la ficha. Probá de nuevo.');
+    }
+  };
+
+  // Edición completa (solo admin): devuelve el mensaje de error para mostrarlo dentro del formulario
+  const handleGuardarFichaCompleta = async (payload) => {
+    try {
+      const res = await authFetch(`${API_BASE}/inscripciones/${editModalFicha.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        setEditModalFicha(null);
+        cargarTodo();
+        return null;
+      }
+      const data = await res.json().catch(() => ({}));
+      return data.error || 'No se pudieron guardar los cambios.';
+    } catch (err) {
+      if (err.code === 'UNAUTHORIZED') {
+        navigate('/login');
+        return null;
+      }
+      return 'No se pudo guardar la ficha. Probá de nuevo.';
     }
   };
 
@@ -692,7 +716,7 @@ export default function AdminDashboardPage() {
                                           onClick={() => setEditModalFicha({ ...item })}
                                           className="tool-btn"
                                           style={{ width: 48, height: 48 }}
-                                          aria-label="Editar control de salud"
+                                          aria-label={esAdmin ? 'Editar ficha' : 'Editar control de salud'}
                                         >
                                           <Edit3 size={18} />
                                         </button>
@@ -809,8 +833,8 @@ export default function AdminDashboardPage() {
                                 <button
                                   onClick={() => setEditModalFicha({ ...item })}
                                   className="tool-btn"
-                                  title="Editar control de salud"
-                                  aria-label="Editar control de salud"
+                                  title={esAdmin ? 'Editar ficha' : 'Editar control de salud'}
+                                  aria-label={esAdmin ? 'Editar ficha' : 'Editar control de salud'}
                                 >
                                   <Edit3 size={18} />
                                 </button>
@@ -1005,8 +1029,22 @@ export default function AdminDashboardPage() {
       </nav>
 
       {/* ==================== EDITAR CONTROL DE SALUD ==================== */}
-      <Hoja open={Boolean(editModalFicha)} onClose={() => setEditModalFicha(null)} isMobile={isMobileView} maxWidth={560}>
-        {editModalFicha && (
+      <Hoja
+        open={Boolean(editModalFicha)}
+        onClose={() => setEditModalFicha(null)}
+        isMobile={isMobileView}
+        maxWidth={esAdmin ? 720 : 560}
+      >
+        {editModalFicha && esAdmin && (
+          <EditarFichaCompleta
+            key={editModalFicha.id}
+            item={editModalFicha}
+            colonias={colonias}
+            onCancel={() => setEditModalFicha(null)}
+            onSave={handleGuardarFichaCompleta}
+          />
+        )}
+        {editModalFicha && !esAdmin && (
           <>
             <h3 style={{ fontSize: '1.3rem' }}>Control de salud</h3>
             <p style={{ color: 'var(--ink-2)', margin: '4px 0 16px' }}>
