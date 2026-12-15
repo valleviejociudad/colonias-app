@@ -994,6 +994,7 @@ export default function AdminDashboardPage() {
                 <motion.div key="otras" {...tabMotion}>
                   <OtrasInscripcionesPanel
                     authFetch={authFetch}
+                    colonias={colonias}
                     isMobileView={isMobileView}
                     esAdmin={esAdmin}
                     onUnauthorized={() => navigate('/login')}

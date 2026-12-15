@@ -1959,7 +1959,9 @@ md-chip-set { display: flex; flex-wrap: wrap; gap: 8px; }
 }
 .insc-estado.is-ok { background: var(--ok-wash); color: var(--ok); }
 
-.insc-cards { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.insc-cards { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.insc-card .insc-estado { height: auto; min-height: 26px; padding: 3px 10px; white-space: normal; }
+.insc-card .insc-acciones { flex-wrap: wrap; }
 .insc-card { border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; background: #fff; }
 .insc-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
 .insc-when { font: 700 0.88rem var(--font-display); color: var(--ink-3); }

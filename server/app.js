@@ -1196,20 +1196,20 @@ const SELECT_OTRAS = `
   FROM otras_inscripciones o
   LEFT JOIN colonias c ON c.id = o.colonia_id`;
 
-// Público: misma regla de apertura que el formulario de las colonias (cuenta regresiva)
-app.post('/api/otras-inscripciones', inscripcionLimiter, (req, res) => {
-  if (aperturaInscripciones().cuenta_regresiva && !usuarioDelPedido(req)) {
-    return res.status(403).json({ error: 'Las inscripciones todavía no abrieron. Volvé a entrar al link el día del inicio.' });
-  }
-  const b = req.body || {};
-  const { queryOne, runQueryAndSave } = getDb();
+// Valida y normaliza los datos de una inscripción (alta y edición). Devuelve { error, status } o { datos }.
+// `actual` es la fila que se está editando: puede conservar su sede aunque hoy esté inactiva.
+function validarOtraInscripcion(b, actual = null) {
+  const { queryOne } = getDb();
 
   const actividad = String(b.actividad || '');
   if (!ACTIVIDADES_OTRAS[actividad]) {
-    return res.status(400).json({ error: 'Elegí si te inscribís a Aquagym o a la Colonia para personas con discapacidad.' });
+    return { error: 'Elegí si te inscribís a Aquagym o a la Colonia para personas con discapacidad.' };
   }
-  const colonia = queryOne('SELECT id, nombre FROM colonias WHERE id = ? AND activa = 1', [Number(b.colonia_id)]);
-  if (!colonia) return res.status(400).json({ error: 'Elegí la sede: UTHGRA o Las Tejas.' });
+  const colonia = queryOne('SELECT id FROM colonias WHERE id = ? AND (activa = 1 OR id = ?)', [
+    Number(b.colonia_id),
+    actual ? actual.colonia_id : 0
+  ]);
+  if (!colonia) return { error: 'Elegí la sede: UTHGRA o Las Tejas.' };
 
   const apellido = textoLimpio(b.apellido, 80);
   const nombre = textoLimpio(b.nombre, 80);
@@ -1221,23 +1221,23 @@ app.post('/api/otras-inscripciones', inscripcionLimiter, (req, res) => {
   const email = textoLimpio(b.email, 120).toLowerCase();
 
   if (!apellido || !nombre || !sexo || !domicilio) {
-    return res.status(400).json({ error: 'Completá todos los datos obligatorios.' });
+    return { error: 'Completá todos los datos obligatorios.' };
   }
   if (!nombreValido(apellido) || !nombreValido(nombre)) {
-    return res.status(400).json({ error: 'Revisá el apellido y el nombre: escribilos con letras, sin números.' });
+    return { error: 'Revisá el apellido y el nombre: escribilos con letras, sin números.' };
   }
   if (dni.length < 7 || dni.length > 9) {
-    return res.status(400).json({ error: 'Revisá el DNI: tiene que tener entre 7 y 9 números.' });
+    return { error: 'Revisá el DNI: tiene que tener entre 7 y 9 números.' };
   }
   const hoy = ahoraArgentina().slice(0, 10);
   if (!FECHA_RE.test(fechaNacimiento) || Number.isNaN(Date.parse(fechaNacimiento)) || fechaNacimiento > hoy || fechaNacimiento < '1900-01-01') {
-    return res.status(400).json({ error: 'Revisá la fecha de nacimiento.' });
+    return { error: 'Revisá la fecha de nacimiento.' };
   }
   if (!telefono) {
-    return res.status(400).json({ error: 'Revisá el teléfono: escribilo con código de área, sin 0 ni 15. Por ejemplo: 3834512345.' });
+    return { error: 'Revisá el teléfono: escribilo con código de área, sin 0 ni 15. Por ejemplo: 3834512345.' };
   }
   if (!EMAIL_RE.test(email)) {
-    return res.status(400).json({ error: 'Revisá el correo: tiene que ser como nombre@correo.com' });
+    return { error: 'Revisá el correo: tiene que ser como nombre@correo.com' };
   }
 
   // Solo para Colonias (discapacidades): si viene de alguna institución y cuál
@@ -1245,36 +1245,75 @@ app.post('/api/otras-inscripciones', inscripcionLimiter, (req, res) => {
   let institucion = null;
   if (actividad === 'discapacidad') {
     if (typeof b.viene_institucion !== 'boolean') {
-      return res.status(400).json({ error: 'Contanos si viene de alguna institución.' });
+      return { error: 'Contanos si viene de alguna institución.' };
     }
     vieneInstitucion = b.viene_institucion ? 1 : 0;
     if (b.viene_institucion) {
       institucion = textoLimpio(b.institucion, 150);
-      if (!institucion) return res.status(400).json({ error: 'Escribí el nombre de la institución.' });
+      if (!institucion) return { error: 'Escribí el nombre de la institución.' };
     }
   }
 
-  const dup = queryOne('SELECT id FROM otras_inscripciones WHERE dni = ? AND actividad = ?', [dni, actividad]);
+  const dup = queryOne('SELECT id FROM otras_inscripciones WHERE dni = ? AND actividad = ? AND id <> ?', [dni, actividad, actual ? actual.id : 0]);
   if (dup) {
-    return res.status(409).json({
-      error: `Esta persona ya está inscripta en ${ACTIVIDADES_OTRAS[actividad]}. Si necesitás corregir algo, hablá con la coordinación.`
-    });
+    return {
+      status: 409,
+      error: actual
+        ? `Ya hay otra inscripción con ese DNI en ${ACTIVIDADES_OTRAS[actividad]}.`
+        : `Esta persona ya está inscripta en ${ACTIVIDADES_OTRAS[actividad]}. Si necesitás corregir algo, hablá con la coordinación.`
+    };
   }
 
-  const r = runQueryAndSave(
+  return {
+    datos: [actividad, colonia.id, apellido, nombre, dni, sexo, fechaNacimiento, domicilio, telefono, email, vieneInstitucion, institucion]
+  };
+}
+
+function otraInscripcionPorId(id) {
+  const fila = getDb().queryOne(`${SELECT_OTRAS} WHERE o.id = ?`, [id]);
+  return fila && { ...fila, actividad_nombre: ACTIVIDADES_OTRAS[fila.actividad] || fila.actividad };
+}
+
+// Público: misma regla de apertura que el formulario de las colonias (cuenta regresiva)
+app.post('/api/otras-inscripciones', inscripcionLimiter, (req, res) => {
+  if (aperturaInscripciones().cuenta_regresiva && !usuarioDelPedido(req)) {
+    return res.status(403).json({ error: 'Las inscripciones todavía no abrieron. Volvé a entrar al link el día del inicio.' });
+  }
+  const { datos, error, status = 400 } = validarOtraInscripcion(req.body || {});
+  if (error) return res.status(status).json({ error });
+
+  const r = getDb().runQueryAndSave(
     `INSERT INTO otras_inscripciones
       (actividad, colonia_id, apellido, nombre, dni, sexo, fecha_nacimiento, domicilio, telefono, email, viene_institucion, institucion, fecha_inscripcion)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [actividad, colonia.id, apellido, nombre, dni, sexo, fechaNacimiento, domicilio, telefono, email, vieneInstitucion, institucion, ahoraArgentina()]
+    [...datos, ahoraArgentina()]
   );
-  const creada = queryOne(`${SELECT_OTRAS} WHERE o.id = ?`, [r.lastInsertRowid]);
-  res.status(201).json({ ...creada, actividad_nombre: ACTIVIDADES_OTRAS[actividad] });
+  res.status(201).json(otraInscripcionPorId(r.lastInsertRowid));
 });
 
 // Panel: lista de otras inscripciones (admin o usuarios con la sección "Otras inscripciones")
 app.get('/api/otras-inscripciones', authMiddleware, requireSeccion('otras'), (req, res) => {
   const filas = getDb().queryAll(`${SELECT_OTRAS} ORDER BY o.id DESC`);
   res.json(filas.map((f) => ({ ...f, actividad_nombre: ACTIVIDADES_OTRAS[f.actividad] || f.actividad })));
+});
+
+// Corregir los datos de una inscripción: solo administradores (la fecha de inscripción no cambia)
+app.put('/api/otras-inscripciones/:id', authMiddleware, requireRole('admin'), (req, res) => {
+  const { queryOne, runQueryAndSave } = getDb();
+  const actual = queryOne('SELECT id, colonia_id FROM otras_inscripciones WHERE id = ?', [Number(req.params.id)]);
+  if (!actual) return res.status(404).json({ error: 'No se encontró la inscripción.' });
+
+  const { datos, error, status = 400 } = validarOtraInscripcion(req.body || {}, actual);
+  if (error) return res.status(status).json({ error });
+
+  runQueryAndSave(
+    `UPDATE otras_inscripciones SET
+      actividad = ?, colonia_id = ?, apellido = ?, nombre = ?, dni = ?, sexo = ?, fecha_nacimiento = ?,
+      domicilio = ?, telefono = ?, email = ?, viene_institucion = ?, institucion = ?
+     WHERE id = ?`,
+    [...datos, actual.id]
+  );
+  res.json(otraInscripcionPorId(actual.id));
 });
 
 // Borrar una inscripción cargada por error: solo administradores

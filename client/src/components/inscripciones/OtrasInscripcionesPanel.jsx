@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { AlertCircle, ExternalLink, Mail, MessageCircle, Phone, RefreshCw, Search, SearchX, Trash2 } from 'lucide-react';
+import { AlertCircle, Edit3, ExternalLink, Mail, MessageCircle, Phone, RefreshCw, Search, SearchX, Trash2 } from 'lucide-react';
 import { API_BASE, BASE_PATH } from '../../config';
+import Hoja from '../ui/Hoja';
+import EditarOtraInscripcion from './EditarOtraInscripcion';
 
 // Otras inscripciones: Aquagym y Colonias para personas con discapacidad (formulario /inscripcion2).
 // Solo datos personales, sin ficha médica: es para llevar el conteo y tener los datos de contacto.
@@ -60,7 +62,7 @@ function Institucion({ i }) {
   );
 }
 
-export default function OtrasInscripcionesPanel({ authFetch, isMobileView, esAdmin, onUnauthorized }) {
+export default function OtrasInscripcionesPanel({ authFetch, colonias, isMobileView, esAdmin, onUnauthorized }) {
   const reduceMotion = useReducedMotion();
   const [lista, setLista] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -70,6 +72,7 @@ export default function OtrasInscripcionesPanel({ authFetch, isMobileView, esAdm
   const [sede, setSede] = useState('todas');
   const [limite, setLimite] = useState(POR_PAGINA);
   const [borrando, setBorrando] = useState(null);
+  const [editando, setEditando] = useState(null);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -137,7 +140,28 @@ export default function OtrasInscripcionesPanel({ authFetch, isMobileView, esAdm
     }
   };
 
-  // Botones de contacto y borrar, con el mismo estilo que en Fichas médicas
+  // Devuelve el mensaje de error para mostrarlo dentro del formulario
+  const guardarEdicion = async (payload) => {
+    try {
+      const res = await authFetch(`${API_BASE}/otras-inscripciones/${editando.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) return data?.error || 'No se pudieron guardar los cambios.';
+      setLista((l) => l.map((x) => (x.id === data.id ? data : x)));
+      setEditando(null);
+      return null;
+    } catch (err) {
+      if (err?.code === 'UNAUTHORIZED') {
+        onUnauthorized?.();
+        return null;
+      }
+      return 'No se pudieron guardar los cambios. Probá de nuevo.';
+    }
+  };
+
+  // Botones de contacto, editar y borrar, con el mismo estilo que en Fichas médicas
   const Acciones = ({ i }) => {
     const c = contacto(i);
     const quien = `${i.nombre} ${i.apellido}`;
@@ -157,6 +181,17 @@ export default function OtrasInscripcionesPanel({ authFetch, isMobileView, esAdm
           <a className="tool-btn" href={c.mail} aria-label={`Escribir un correo a ${quien}`} title="Correo">
             <Mail size={18} />
           </a>
+        )}
+        {esAdmin && (
+          <button
+            type="button"
+            className="tool-btn"
+            onClick={() => setEditando(i)}
+            aria-label={`Editar la inscripción de ${i.apellido}, ${i.nombre}`}
+            title="Editar inscripción"
+          >
+            <Edit3 size={18} />
+          </button>
         )}
         {esAdmin && (
           <button
@@ -357,6 +392,19 @@ export default function OtrasInscripcionesPanel({ authFetch, isMobileView, esAdm
           </div>
         )}
       </section>
+
+      <Hoja open={Boolean(editando)} onClose={() => setEditando(null)} isMobile={isMobileView} maxWidth={640}>
+        {editando && (
+          <EditarOtraInscripcion
+            key={editando.id}
+            item={editando}
+            actividades={ACTIVIDADES}
+            colonias={colonias}
+            onCancel={() => setEditando(null)}
+            onSave={guardarEdicion}
+          />
+        )}
+      </Hoja>
     </div>
   );
 }
