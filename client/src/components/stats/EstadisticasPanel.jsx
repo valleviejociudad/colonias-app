@@ -28,12 +28,6 @@ function parseNumber(val) {
 }
 
 const tieneFirma = (i) => Boolean(String(i.firma_profesional_texto || '').trim());
-const tieneMedidas = (i) =>
-  Boolean(
-    parseNumber(i.peso) ||
-      parseNumber(i.talla) ||
-      String(i.presion_arterial || i.presion_alta || i.presion_baja || '').trim()
-  );
 
 /**
  * Clasifica lo que la familia declaró sobre las vacunas.
@@ -60,6 +54,9 @@ const RANGOS_EDAD = [
   { label: '11 a 13 años', test: (e) => e >= 11 && e < 14 },
   { label: '14 años o más', test: (e) => e >= 14 }
 ];
+
+// Las colonias reciben chicos de 5 a 14 años: esas edades se muestran siempre, aunque estén en cero.
+const EDADES_COLONIA = Array.from({ length: 10 }, (_, i) => i + 5);
 
 function ListaBarras({ items, total }) {
   return (
@@ -149,11 +146,11 @@ export default function EstadisticasPanel({
     let variasCondiciones = 0;
     let conObraSocial = 0;
     let firmadas = 0;
-    let medidasSinFirma = 0;
     const vac = { completo: 0, en_curso: 0, incompleto: 0, sin_dato: 0 };
     const obras = {};
     const edades = [];
     const rangos = RANGOS_EDAD.map((r) => ({ ...r, value: 0 }));
+    const porEdad = Object.fromEntries(EDADES_COLONIA.map((e) => [e, 0]));
     let edadSinDato = 0;
     const pesos = [];
     const tallas = [];
@@ -184,10 +181,7 @@ export default function EstadisticasPanel({
         obras[nombre] = (obras[nombre] || 0) + 1;
       }
 
-      const firmada = tieneFirma(item);
-      const medida = tieneMedidas(item);
-      if (firmada) firmadas++;
-      else if (medida) medidasSinFirma++;
+      if (tieneFirma(item)) firmadas++;
 
       vac[estadoVacunas(item.esquema_vacunacion)]++;
       sexo[sexoDe(item)]++;
@@ -198,6 +192,8 @@ export default function EstadisticasPanel({
         edades.push(edad);
         const r = rangos.find((x) => x.test(edad));
         if (r) r.value++;
+        const cumplidos = Math.floor(edad);
+        porEdad[cumplidos] = (porEdad[cumplidos] || 0) + 1;
       }
 
       const p = parseNumber(item.peso);
@@ -253,12 +249,10 @@ export default function EstadisticasPanel({
       edadPromedio: prom(edades),
       edadSinDato,
       rangos,
+      edadesBarras: Object.entries(porEdad)
+        .sort((a, b) => Number(a[0]) - Number(b[0]))
+        .map(([e, value]) => ({ label: `${e} ${plural(Number(e), 'año', 'años')}`, value, muted: value === 0 })),
       obraSocialBarras,
-      revisionBarras: [
-        { label: 'Firmadas por el médico', value: firmadas },
-        { label: 'Medidos, falta la firma', value: medidasSinFirma },
-        { label: 'Sin revisar todavía', value: total - firmadas - medidasSinFirma, muted: true }
-      ],
       vacunasBarras: [
         { label: 'Completas', value: vac.completo },
         { label: 'Les falta algún refuerzo', value: vac.en_curso },
@@ -408,13 +402,6 @@ export default function EstadisticasPanel({
             >
               <ListaBarras items={s.sexoBarras} total={s.total} />
             </Seccion>
-            <Seccion
-              titulo="Revisión médica"
-              isMobile={isMobileView}
-              nota="“Medidos” son los que ya tienen peso, altura o presión cargados."
-            >
-              <ListaBarras items={s.revisionBarras} total={s.total} />
-            </Seccion>
             <Seccion titulo="Vacunas" isMobile={isMobileView} nota="Según lo que declaró la familia en el formulario.">
               <ListaBarras items={s.vacunasBarras} total={s.total} />
             </Seccion>
@@ -422,7 +409,14 @@ export default function EstadisticasPanel({
               <ListaBarras items={s.obraSocialBarras} total={s.total} />
             </Seccion>
             <Seccion
-              titulo="Edades"
+              titulo="Chicos por edad"
+              isMobile={isMobileView}
+              nota={s.edadSinDato > 0 ? `${s.edadSinDato} ${plural(s.edadSinDato, 'chico no tiene', 'chicos no tienen')} la edad cargada.` : undefined}
+            >
+              <ListaBarras items={s.edadesBarras} total={s.total} />
+            </Seccion>
+            <Seccion
+              titulo="Grupos de edad"
               isMobile={isMobileView}
               nota={s.edadSinDato > 0 ? `${s.edadSinDato} ${plural(s.edadSinDato, 'chico no tiene', 'chicos no tienen')} la edad cargada.` : undefined}
             >
