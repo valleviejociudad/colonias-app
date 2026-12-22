@@ -30,5 +30,5 @@ export default function InscripcionOtrasPublicaPage() {
   if (apertura.cuenta_regresiva && !token && apertura.fecha_apertura) {
     return <CuentaRegresivaPage fechaApertura={apertura.fecha_apertura} />;
   }
-  return <FormularioOtrasInscripcionesPage />;
+  return <FormularioOtrasInscripcionesPage cuposLlenos={apertura.cupos_llenos} />;
 }

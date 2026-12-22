@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { AlertCircle, CalendarClock, Eye, ExternalLink, Loader2, MessageCircle, Phone, Search, SearchX, Timer } from 'lucide-react';
+import { AlertCircle, CalendarClock, Eye, ExternalLink, Loader2, MessageCircle, Phone, Search, SearchX, Timer, Users } from 'lucide-react';
 import { API_BASE, BASE_PATH } from '../../config';
 import { instanteApertura } from '../../pages/public/CuentaRegresivaPage';
+import { OPCIONES_COLONIA } from '../../pages/public/ElegirColoniaPage';
 
 const POR_PAGINA = 40;
 
@@ -189,6 +190,108 @@ function TarjetaApertura({ authFetch, onUnauthorized }) {
   );
 }
 
+/* ---------- Cupos: activar o desactivar cada inscripción ---------- */
+
+function TarjetaCupos({ authFetch, onUnauthorized }) {
+  const [llenos, setLlenos] = useState(null);
+  const [guardando, setGuardando] = useState(null);
+  const [error, setError] = useState(null);
+  const [ok, setOk] = useState(null);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/apertura`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => setLlenos(d.cupos_llenos || []))
+      .catch(() => setError('No se pudo leer el estado de las inscripciones.'));
+  }, []);
+
+  const alternar = async ({ id, titulo }) => {
+    const llenar = !llenos.includes(id);
+    if (llenar && !window.confirm(`Las familias van a ver el cartel "Cupo lleno" en "${titulo}" y no se van a poder inscribir. ¿Seguimos?`)) return;
+    setGuardando(id);
+    setError(null);
+    setOk(null);
+    try {
+      const res = await authFetch(`${API_BASE}/apertura`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cupo_lleno: { [id]: llenar } })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) throw new Error(data?.error || 'No se pudo guardar el cambio.');
+      setLlenos(data.cupos_llenos);
+      setOk(llenar ? `Listo: "${titulo}" ahora muestra el cartel "Cupo lleno".` : `Listo: "${titulo}" vuelve a recibir inscripciones.`);
+    } catch (err) {
+      if (err?.code === 'UNAUTHORIZED') return onUnauthorized();
+      setError(err.message || 'No se pudo guardar el cambio.');
+    } finally {
+      setGuardando(null);
+    }
+  };
+
+  return (
+    <section className="stats-card" aria-labelledby="insc-cupos-h">
+      <div className="insc-apertura-head">
+        <span className="insc-apertura-icon">
+          <Users size={22} />
+        </span>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <h3 id="insc-cupos-h">Cupos</h3>
+          <p className="stats-note" style={{ marginTop: 2 }}>
+            Desactivá una inscripción cuando se llene. Sigue a la vista, con el cartel "Cupo lleno".
+          </p>
+        </div>
+      </div>
+
+      {llenos ? (
+        <ul className="insc-cupos">
+          {OPCIONES_COLONIA.map((o) => {
+            const activa = !llenos.includes(o.id);
+            return (
+              <li key={o.id}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <strong>{o.titulo}</strong>
+                  <span className={`insc-cupo-estado${activa ? '' : ' is-lleno'}`}>{activa ? 'Recibe inscripciones' : 'Cupo lleno'}</span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={activa}
+                  aria-label={`Recibir inscripciones: ${o.titulo}`}
+                  className={`insc-switch is-cupo${activa ? ' is-on' : ''}`}
+                  onClick={() => alternar(o)}
+                  disabled={guardando !== null}
+                >
+                  <motion.span className="insc-switch-thumb" layout transition={{ type: 'spring', stiffness: 520, damping: 32 }}>
+                    {guardando === o.id && <Loader2 size={14} className="spin" />}
+                  </motion.span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        !error && <div className="skeleton" style={{ height: 170, marginTop: 16 }} />
+      )}
+
+      <p className="stats-note" style={{ marginTop: 10 }}>
+        Con la sesión iniciada vos y el equipo pueden seguir cargando gente aunque el cupo esté lleno.
+      </p>
+
+      {error && (
+        <div className="notice danger" role="alert" style={{ marginTop: 12 }}>
+          <AlertCircle size={20} /> {error}
+        </div>
+      )}
+      {ok && (
+        <div className="notice ok" role="status" style={{ marginTop: 12 }}>
+          {ok}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ---------- Panel ---------- */
 
 export default function InscripcionesPanel({
@@ -287,8 +390,13 @@ export default function InscripcionesPanel({
       </section>
 
       <div className={puedeCambiarApertura ? 'stats-two' : undefined}>
-        {/* Prender o apagar la cuenta regresiva queda solo para administradores */}
-        {puedeCambiarApertura && <TarjetaApertura authFetch={authFetch} onUnauthorized={onUnauthorized} />}
+        {/* La cuenta regresiva y los cupos quedan solo para administradores */}
+        {puedeCambiarApertura && (
+          <div className="insc-ajustes">
+            <TarjetaApertura authFetch={authFetch} onUnauthorized={onUnauthorized} />
+            <TarjetaCupos authFetch={authFetch} onUnauthorized={onUnauthorized} />
+          </div>
+        )}
 
         <section className="stats-card" aria-labelledby="insc-dias-h">
           <h3 id="insc-dias-h">Inscripciones por día</h3>

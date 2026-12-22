@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronRight, HeartHandshake, Sun, Waves } from 'lucide-react';
-import { Cabecera, Logos } from './FormularioOtrasInscripcionesPage';
+import { Cabecera, CartelCupoLleno, Logos } from './FormularioOtrasInscripcionesPage';
 import '../../styles/inscripcion-flyer.css';
 
 // Primera pantalla de /inscripcion: se elige a qué colonia inscribirse y se pasa al formulario que corresponde.
@@ -26,7 +26,8 @@ export const OPCIONES_COLONIA = [
   }
 ];
 
-export default function ElegirColoniaPage({ onElegir }) {
+// cuposLlenos: ids con el cupo lleno. Siguen a la vista con el cartel, pero solo el personal (esPersonal) puede entrar.
+export default function ElegirColoniaPage({ onElegir, cuposLlenos = [], esPersonal = false }) {
   const reduceMotion = useReducedMotion();
   return (
     <div className={`gf-page-wrapper insc-flyer${reduceMotion ? ' is-still' : ''}`}>
@@ -43,26 +44,31 @@ export default function ElegirColoniaPage({ onElegir }) {
         </motion.div>
 
         <nav className="fl-eleccion" aria-label="Tipo de colonia">
-          {OPCIONES_COLONIA.map(({ id, titulo, detalle, Icono }, i) => (
-            <motion.button
-              key={id}
-              type="button"
-              className="fl-eleccion-op"
-              onClick={() => onElegir(id)}
-              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1], delay: 0.08 + i * 0.06 }}
-            >
-              <span className="fl-eleccion-icono" aria-hidden="true">
-                <Icono size={26} />
-              </span>
-              <span className="fl-eleccion-texto">
-                <strong>{titulo}</strong>
-                <span>{detalle}</span>
-              </span>
-              <ChevronRight size={22} className="fl-eleccion-flecha" aria-hidden="true" />
-            </motion.button>
-          ))}
+          {OPCIONES_COLONIA.map(({ id, titulo, detalle, Icono }, i) => {
+            const lleno = cuposLlenos.includes(id);
+            return (
+              <motion.button
+                key={id}
+                type="button"
+                className={`fl-eleccion-op${lleno ? ' is-lleno' : ''}`}
+                disabled={lleno && !esPersonal}
+                onClick={() => onElegir(id)}
+                initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1], delay: 0.08 + i * 0.06 }}
+              >
+                <span className="fl-eleccion-icono" aria-hidden="true">
+                  <Icono size={26} />
+                </span>
+                <span className="fl-eleccion-texto">
+                  <strong>{titulo}</strong>
+                  <span>{detalle}</span>
+                </span>
+                {lleno && <CartelCupoLleno />}
+                {(!lleno || esPersonal) && <ChevronRight size={22} className="fl-eleccion-flecha" aria-hidden="true" />}
+              </motion.button>
+            );
+          })}
         </nav>
 
         <p className="gf-footer-note">Formulario oficial de la Municipalidad de Valle Viejo · No necesitás crear una cuenta</p>

@@ -543,6 +543,9 @@ app.post('/api/inscripciones', inscripcionLimiter, (req, res) => {
   if (aperturaInscripciones().cuenta_regresiva && !usuarioDelPedido(req)) {
     return res.status(403).json({ error: 'Las inscripciones todavía no abrieron. Volvé a entrar al link el día del inicio.' });
   }
+  if (cupoLleno('ninos') && !usuarioDelPedido(req)) {
+    return res.status(403).json({ error: MSG_CUPO_LLENO });
+  }
   const { colonia_id, autorizado, firma_padre_texto, padre = {}, nino = {}, medica = {} } = req.body;
   const { queryOne, runQuery } = getDb();
 
@@ -1107,10 +1110,19 @@ function guardarConfig(clave, valor) {
   );
 }
 
+// Las tres inscripciones de /inscripcion. Con el cupo lleno siguen a la vista, pero las familias no pueden inscribirse.
+const INSCRIPCIONES_CON_CUPO = ['ninos', 'aquagym', 'discapacidad'];
+const MSG_CUPO_LLENO = 'El cupo de esta inscripción se llenó, por eso no pudimos guardar tus datos.';
+
+function cupoLleno(id) {
+  return leerConfig(`cupo_lleno_${id}`) === '1';
+}
+
 function aperturaInscripciones() {
   return {
     cuenta_regresiva: leerConfig('cuenta_regresiva') === '1',
-    fecha_apertura: leerConfig('fecha_apertura_inscripciones') || APERTURA_POR_DEFECTO
+    fecha_apertura: leerConfig('fecha_apertura_inscripciones') || APERTURA_POR_DEFECTO,
+    cupos_llenos: INSCRIPCIONES_CON_CUPO.filter(cupoLleno)
   };
 }
 
@@ -1131,9 +1143,14 @@ app.get('/api/apertura', consultaPublicaLimiter, (req, res) => {
   res.json(aperturaInscripciones());
 });
 
-// Solo el administrador prende o apaga la cuenta regresiva y cambia la fecha de inicio
+// Solo el administrador prende o apaga la cuenta regresiva, cambia la fecha de inicio y marca los cupos llenos.
+// cupo_lleno trae solo las inscripciones que cambian: { aquagym: true }
 app.put('/api/apertura', authMiddleware, requireRole('admin'), (req, res) => {
-  const { cuenta_regresiva, fecha_apertura } = req.body;
+  const { cuenta_regresiva, fecha_apertura, cupo_lleno } = req.body;
+  const cupos = Object.entries(cupo_lleno || {});
+  if (cupos.some(([id, lleno]) => !INSCRIPCIONES_CON_CUPO.includes(id) || typeof lleno !== 'boolean')) {
+    return res.status(400).json({ error: 'No se reconoció la inscripción que querés cambiar.' });
+  }
   if (fecha_apertura !== undefined) {
     const f = String(fecha_apertura || '').trim();
     if (!FECHA_APERTURA_RE.test(f) || Number.isNaN(Date.parse(`${f}:00-03:00`))) {
@@ -1144,6 +1161,7 @@ app.put('/api/apertura', authMiddleware, requireRole('admin'), (req, res) => {
   if (cuenta_regresiva !== undefined) {
     guardarConfig('cuenta_regresiva', cuenta_regresiva ? '1' : '0');
   }
+  cupos.forEach(([id, lleno]) => guardarConfig(`cupo_lleno_${id}`, lleno ? '1' : '0'));
   res.json(aperturaInscripciones());
 });
 
@@ -1278,6 +1296,9 @@ function otraInscripcionPorId(id) {
 app.post('/api/otras-inscripciones', inscripcionLimiter, (req, res) => {
   if (aperturaInscripciones().cuenta_regresiva && !usuarioDelPedido(req)) {
     return res.status(403).json({ error: 'Las inscripciones todavía no abrieron. Volvé a entrar al link el día del inicio.' });
+  }
+  if (['aquagym', 'discapacidad'].includes(req.body?.actividad) && cupoLleno(req.body.actividad) && !usuarioDelPedido(req)) {
+    return res.status(403).json({ error: MSG_CUPO_LLENO });
   }
   const { datos, error, status = 400 } = validarOtraInscripcion(req.body || {});
   if (error) return res.status(status).json({ error });

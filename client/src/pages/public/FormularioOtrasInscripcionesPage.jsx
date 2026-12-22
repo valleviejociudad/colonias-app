@@ -81,15 +81,16 @@ function Pregunta({ field, title, required, help, error, children, htmlFor }) {
   );
 }
 
-function Opcion({ name, checked, onChange, children, sub }) {
+function Opcion({ name, checked, onChange, children, sub, disabled = false, cartel = null }) {
   return (
-    <label className="gf-option">
-      <input type="radio" name={name} checked={checked} onChange={onChange} />
+    <label className={`gf-option${cartel ? ' is-lleno' : ''}`}>
+      <input type="radio" name={name} checked={checked} onChange={onChange} disabled={disabled} />
       <span className="dot" />
       <span className="opt-main">
         <span>{children}</span>
         {sub && <span className="opt-sub">{sub}</span>}
       </span>
+      {cartel}
     </label>
   );
 }
@@ -113,7 +114,8 @@ const TITULOS = {
 
 // actividadFija: si viene de la pantalla "¿En qué colonia querés inscribirte?" de /inscripcion,
 // la actividad ya está elegida y no se vuelve a preguntar.
-export default function FormularioOtrasInscripcionesPage({ actividadFija = '', onCambiarColonia }) {
+// cuposLlenos: actividades con el cupo lleno; se ven con el cartel y solo el personal las puede elegir.
+export default function FormularioOtrasInscripcionesPage({ actividadFija = '', onCambiarColonia, cuposLlenos = [] }) {
   const reduceMotion = useReducedMotion();
   const { token } = useAuth();
   const vacio = { ...VACIO, actividad: actividadFija };
@@ -304,6 +306,8 @@ export default function FormularioOtrasInscripcionesPage({ actividadFija = '', o
                     name="actividad"
                     checked={datos.actividad === a.id}
                     onChange={() => set('actividad', a.id)}
+                    disabled={cuposLlenos.includes(a.id) && !token}
+                    cartel={cuposLlenos.includes(a.id) ? <CartelCupoLleno /> : null}
                   >
                     {a.label}
                   </Opcion>
@@ -548,6 +552,11 @@ export default function FormularioOtrasInscripcionesPage({ actividadFija = '', o
       </div>
     </div>
   );
+}
+
+// Cartel torcido sobre las inscripciones que el administrador marcó con el cupo lleno
+export function CartelCupoLleno() {
+  return <span className="fl-cupo-lleno">Cupo lleno</span>;
 }
 
 // Vuelve a la pantalla "¿En qué colonia querés inscribirte?" de /inscripcion

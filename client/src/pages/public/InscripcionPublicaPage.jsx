@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import FormularioInscripcionPage from './FormularioInscripcionPage';
 import FormularioOtrasInscripcionesPage from './FormularioOtrasInscripcionesPage';
@@ -17,6 +17,7 @@ export default function InscripcionPublicaPage() {
   const [params, setParams] = useSearchParams();
   const vistaPrevia = params.get('vista') === 'cuenta';
   const [apertura, setApertura] = useState(null);
+  const formularioAbierto = useRef(null);
 
   useEffect(() => {
     let vivo = true;
@@ -44,7 +45,16 @@ export default function InscripcionPublicaPage() {
     setParams(id ? { tipo: id } : {});
     window.scrollTo({ top: 0 });
   };
-  if (!OPCIONES_COLONIA.some((o) => o.id === tipo)) return <ElegirColoniaPage onElegir={elegir} />;
+  // Con el cupo lleno las familias no entran al formulario. Si ya lo tenían abierto no se les cierra (perderían la
+  // pantalla con el link de su ficha): el servidor rechaza el envío y les avisa.
+  const cuposLlenos = apertura.cupos_llenos || [];
+  const existe = OPCIONES_COLONIA.some((o) => o.id === tipo);
+  const bloqueado = cuposLlenos.includes(tipo) && !token && formularioAbierto.current !== tipo;
+  if (!existe || bloqueado) {
+    formularioAbierto.current = null;
+    return <ElegirColoniaPage onElegir={elegir} cuposLlenos={cuposLlenos} esPersonal={Boolean(token)} />;
+  }
+  formularioAbierto.current = tipo;
   if (tipo === 'ninos') return <FormularioInscripcionPage onCambiarColonia={() => elegir(null)} />;
   return <FormularioOtrasInscripcionesPage key={tipo} actividadFija={tipo} onCambiarColonia={() => elegir(null)} />;
 }
