@@ -3,10 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
-
-// Listado inicial de profesores: archivo local con nombres reales, no se sube a git. Si no está, se cargan desde el panel.
-const ARCHIVO_PROFESORES = path.join(__dirname, 'profesoresIniciales.js');
-const PROFESORES_INICIALES = fs.existsSync(ARCHIVO_PROFESORES) ? require(ARCHIVO_PROFESORES) : {};
+const PROFESORES_INICIALES = require('./profesoresIniciales');
 
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'colonias.sqlite');
 
@@ -458,6 +455,8 @@ function cargarProfesoresIniciales() {
     const colonia = queryOne('SELECT id FROM colonias WHERE nombre = ?', [localidad]);
     if (!colonia) continue;
     for (const [nombre, grupos, nota] of lista) {
+      // Si ya lo cargaron a mano desde el panel, no se duplica ni se toca
+      if (queryOne('SELECT id FROM profesores WHERE colonia_id = ? AND nombre = ? COLLATE NOCASE', [colonia.id, nombre])) continue;
       runQuery('INSERT INTO profesores (colonia_id, nombre, nota, grupos) VALUES (?, ?, ?, ?)', [colonia.id, nombre, nota || null, grupos]);
     }
     runQuery("INSERT INTO configuracion (clave, valor, updated_at) VALUES (?, '1', datetime('now', 'localtime'))", [clave]);
