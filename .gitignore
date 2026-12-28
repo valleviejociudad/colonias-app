@@ -4,3 +4,4 @@ client/dist/
 server/data/*.sqlite
 ficha_page_1.png
 .env
+server/config/profesoresIniciales.js

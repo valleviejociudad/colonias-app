@@ -885,10 +885,14 @@ md-chip-set { display: flex; flex-wrap: wrap; gap: 8px; }
   background: #fff;
   border-top: 1px solid var(--line);
   box-shadow: 0 -4px 16px rgba(0, 40, 60, 0.08);
-  justify-content: space-around;
+  /* Con muchas secciones no entran todas: la barra se desliza de costado */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
+.app-bottom-nav::-webkit-scrollbar { display: none; }
 .bottom-nav-item {
-  flex: 1;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1982,3 +1986,56 @@ md-chip-set { display: flex; flex-wrap: wrap; gap: 8px; }
 }
 .insc-acciones { display: flex; gap: 8px; flex-shrink: 0; }
 .insc-vacio { display: grid; place-items: center; gap: 8px; padding: 36px 12px; color: var(--ink-3); text-align: center; }
+
+/* ==================== PROFESORES ==================== */
+.prof-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.prof .tool-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.prof-grupos, .prof-chicos { list-style: none; margin: 12px 0 0; padding: 0; }
+.prof-grupos li { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.prof-grupo-datos { flex: 1; min-width: 0; }
+.prof-grupo-datos .insc-sub, .prof-item-datos .insc-sub, .prof-chico-datos .insc-sub { display: block; }
+.prof-grupo-n { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 10px; font-weight: 700; }
+.prof-falta { padding: 2px 10px; border-radius: 99px; background: var(--warn-wash); color: var(--warn); font: 700 0.88rem var(--font-display); white-space: nowrap; }
+
+.prof-barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 14px 0 16px; }
+.prof-semana { display: flex; flex-direction: column; gap: 4px; font: 600 0.9rem var(--font-display); color: var(--ink-2); }
+.prof-semana .md3-input { min-height: 48px; }
+
+.prof-item { border: 1px solid var(--line); border-radius: var(--r-md); margin-top: 10px; background: #fff; }
+.prof-item.is-falta { background: var(--warn-wash); border-color: transparent; }
+.prof-item.is-falta .insc-sub { color: var(--ink-2); }
+.prof-item > summary { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.prof-item > summary::-webkit-details-marker { display: none; }
+.prof-item-fila { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 0; }
+.prof-item-abrir {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 0 6px 14px;
+  border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+}
+.prof-item-abrir:disabled { cursor: default; }
+.prof-item-abrir:focus-visible, .prof-item > summary:focus-visible { outline: 3px solid var(--pool-2); outline-offset: 2px; border-radius: var(--r-md); }
+.prof-item-datos { flex: 1; min-width: 0; }
+.prof-flecha { flex-shrink: 0; color: var(--pool); transition: transform 200ms var(--ease-out); }
+.prof-item[open] .prof-flecha, .prof-item.is-abierto .prof-flecha { transform: rotate(180deg); }
+.prof-chicos { margin: 0; padding: 0 14px 6px; }
+.prof-chicos li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.prof-chico-datos { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.prof-select { flex: 0 1 240px; width: auto; min-width: 0; min-height: 44px; }
+.prof-form-grupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 900px) {
+  .prof-head .md3-btn, .prof-barra .md3-btn { width: 100%; justify-content: center; }
+  .prof-semana { flex: 1 1 100%; }
+  .prof-barra .insc-buscar { flex-basis: 100%; }
+}
+@media (max-width: 600px) {
+  .prof-grupos li { flex-wrap: wrap; gap: 6px 12px; }
+  .prof-grupo-datos { flex-basis: 100%; }
+  .prof-grupo-n { flex: 1; justify-content: flex-start; }
+  .prof-item-fila { flex-wrap: wrap; padding-bottom: 12px; }
+  .prof-item-abrir { flex-basis: 100%; padding-right: 0; }
+  .prof-item-fila .insc-acciones { padding-left: 14px; }
+  .prof-chicos li { flex-wrap: wrap; }
+  .prof-chico-datos, .prof-select { flex: 1 1 100%; }
+  .prof-form-grupos { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .prof-flecha { transition: none; } }

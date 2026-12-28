@@ -4,6 +4,10 @@ const path = require('path');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 
+// Listado inicial de profesores: archivo local con nombres reales, no se sube a git. Si no está, se cargan desde el panel.
+const ARCHIVO_PROFESORES = path.join(__dirname, 'profesoresIniciales.js');
+const PROFESORES_INICIALES = fs.existsSync(ARCHIVO_PROFESORES) ? require(ARCHIVO_PROFESORES) : {};
+
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'colonias.sqlite');
 
 let dbInstance = null;
@@ -325,6 +329,26 @@ async function initDatabase() {
     )
   `);
 
+  // Profesores de cada localidad y los chicos que tiene cada uno.
+  // grupos: claves separadas por coma ("5-6F,7-8F"). Un chico tiene un solo profe (o ninguno).
+  dbInstance.run(`
+    CREATE TABLE IF NOT EXISTS profesores (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      colonia_id INTEGER NOT NULL,
+      nombre TEXT NOT NULL,
+      nota TEXT,
+      grupos TEXT DEFAULT '',
+      created_at TEXT DEFAULT (datetime('now', 'localtime')),
+      FOREIGN KEY (colonia_id) REFERENCES colonias(id)
+    );
+    CREATE TABLE IF NOT EXISTS profesor_ninos (
+      inscripcion_id INTEGER PRIMARY KEY,
+      profesor_id INTEGER NOT NULL,
+      FOREIGN KEY (inscripcion_id) REFERENCES inscripciones(id) ON DELETE CASCADE,
+      FOREIGN KEY (profesor_id) REFERENCES profesores(id) ON DELETE CASCADE
+    );
+  `);
+
   // Usuario administrador inicial
   const IS_PROD = process.env.NODE_ENV === 'production';
   const userCount = queryOne('SELECT COUNT(*) as count FROM usuarios');
@@ -414,6 +438,8 @@ async function initDatabase() {
     seedSampleInscripciones();
   }
 
+  cargarProfesoresIniciales();
+
   const sinToken = queryAll('SELECT id FROM inscripciones WHERE token_publico IS NULL OR token_publico = ""');
   for (const row of sinToken) {
     dbInstance.run('UPDATE inscripciones SET token_publico = ? WHERE id = ?', [crypto.randomBytes(24).toString('hex'), row.id]);
@@ -422,6 +448,20 @@ async function initDatabase() {
 
   saveDatabase();
   return { queryAll, queryOne, runQuery, saveDatabase };
+}
+
+// Carga el listado de la coordinación una sola vez por localidad: si después borran un profe, no vuelve a aparecer.
+function cargarProfesoresIniciales() {
+  for (const [localidad, lista] of Object.entries(PROFESORES_INICIALES)) {
+    const clave = `profesores_2027_${localidad}`;
+    if (queryOne('SELECT clave FROM configuracion WHERE clave = ?', [clave])) continue;
+    const colonia = queryOne('SELECT id FROM colonias WHERE nombre = ?', [localidad]);
+    if (!colonia) continue;
+    for (const [nombre, grupos, nota] of lista) {
+      runQuery('INSERT INTO profesores (colonia_id, nombre, nota, grupos) VALUES (?, ?, ?, ?)', [colonia.id, nombre, nota || null, grupos]);
+    }
+    runQuery("INSERT INTO configuracion (clave, valor, updated_at) VALUES (?, '1', datetime('now', 'localtime'))", [clave]);
+  }
 }
 
 function seedSampleInscripciones() {

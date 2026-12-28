@@ -21,7 +21,8 @@ import {
   DatabaseBackup,
   Users,
   ClipboardList,
-  Waves
+  Waves,
+  GraduationCap
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import AlertaClimaticaBanner from '../../components/ui/AlertaClimaticaBanner';
@@ -34,6 +35,7 @@ import BackupsPanel from '../../components/backups/BackupsPanel';
 import UsuariosPanel from '../../components/usuarios/UsuariosPanel';
 import InscripcionesPanel from '../../components/inscripciones/InscripcionesPanel';
 import OtrasInscripcionesPanel from '../../components/inscripciones/OtrasInscripcionesPanel';
+import ProfesoresPanel from '../../components/profesores/ProfesoresPanel';
 import Hoja from '../../components/ui/Hoja';
 import { API_BASE, asset } from '../../config';
 
@@ -289,7 +291,7 @@ export default function AdminDashboardPage() {
 
   const esAdmin = user?.rol === 'admin';
   const permisos = esAdmin
-    ? { secciones: ['fichas', 'dashboard', 'clima', 'galeria', 'inscripciones', 'otras', 'backups'], editar_fichas: true, eliminar_fichas: true }
+    ? { secciones: ['fichas', 'dashboard', 'profesores', 'clima', 'galeria', 'inscripciones', 'otras', 'backups'], editar_fichas: true, eliminar_fichas: true }
     : user?.permisos || { secciones: ['fichas'], editar_fichas: false, eliminar_fichas: false };
   // Backups y Usuarios solo se muestran en PC, nunca en el celular
   const puedeVerBackups = Boolean(permisos.secciones?.includes('backups')) && !isMobileView;
@@ -298,6 +300,7 @@ export default function AdminDashboardPage() {
   const navItems = [
     { id: 'fichas', label: 'Fichas médicas', shortLabel: 'Fichas', icon: HeartPulse },
     { id: 'dashboard', label: 'Estadísticas', shortLabel: 'Estadísticas', icon: BarChart3 },
+    { id: 'profesores', label: 'Profesores', shortLabel: 'Profes', icon: GraduationCap },
     { id: 'clima', label: 'Avisos por clima', shortLabel: 'Avisos', icon: CloudLightning },
     { id: 'galeria', label: 'Banco de imágenes', shortLabel: 'Imágenes', icon: Images }
   ]
@@ -985,6 +988,18 @@ export default function AdminDashboardPage() {
                       window.scrollTo({ top: 0 });
                       if (scActual) scActual.scrollTo({ top: 0 });
                     }}
+                  />
+                </motion.div>
+              )}
+
+              {/* ==================== PROFESORES ==================== */}
+              {activeTab === 'profesores' && permisos.secciones?.includes('profesores') && (
+                <motion.div key="profesores" {...tabMotion}>
+                  <ProfesoresPanel
+                    authFetch={authFetch}
+                    colonias={colonias}
+                    isMobileView={isMobileView}
+                    onUnauthorized={() => navigate('/login')}
                   />
                 </motion.div>
               )}

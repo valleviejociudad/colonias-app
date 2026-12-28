@@ -110,7 +110,8 @@ function authMiddleware(req, res, next) {
 // porque el .sqlite incluye las cuentas de usuario.
 // "inscripciones" muestra la lista de inscriptos; prender o apagar la cuenta regresiva sigue siendo solo de admin.
 // "otras" es Otras inscripciones (Aquagym y Colonias para personas con discapacidad, formulario /inscripcion2).
-const SECCIONES = ['fichas', 'dashboard', 'clima', 'galeria', 'inscripciones', 'otras', 'backups'];
+// "profesores" permite ver, asignar y mover chicos entre profesores, y descargar las planillas.
+const SECCIONES = ['fichas', 'dashboard', 'profesores', 'clima', 'galeria', 'inscripciones', 'otras', 'backups'];
 
 function leerPermisos(raw) {
   let p = {};
@@ -450,6 +451,8 @@ app.delete('/api/colonias/:id', authMiddleware, requireRole('admin'), (req, res)
       error: `No se puede eliminar: la localidad tiene ${insActivas.total} inscripción/es activa/s. Pasalas a otra localidad antes de eliminarla.`
     });
   }
+  runQuery('DELETE FROM profesor_ninos WHERE profesor_id IN (SELECT id FROM profesores WHERE colonia_id = ?)', [id]);
+  runQuery('DELETE FROM profesores WHERE colonia_id = ?', [id]);
   runQuery('DELETE FROM colonias WHERE id = ?', [id]);
   res.json({ ok: true });
 });
@@ -940,6 +943,7 @@ app.delete('/api/inscripciones/:id', authMiddleware, requirePermiso('eliminar_fi
       runQuery('DELETE FROM datos_padre WHERE inscripcion_id = ?', [id]);
       runQuery('DELETE FROM datos_nino WHERE inscripcion_id = ?', [id]);
       runQuery('DELETE FROM ficha_medica WHERE inscripcion_id = ?', [id]);
+      runQuery('DELETE FROM profesor_ninos WHERE inscripcion_id = ?', [id]);
       runQuery('DELETE FROM inscripciones WHERE id = ?', [id]);
     });
     res.json({ ok: true });
@@ -1462,6 +1466,151 @@ app.put('/api/alertas/:id/desactivar', authMiddleware, requireSeccion('clima'), 
     });
   }
   res.json({ ok: true });
+});
+
+// ==================== PROFESORES ====================
+// Cada chico cae en un grupo por edad y sexo. Cada profe atiende uno o más grupos y tiene sus propios chicos.
+
+const GRUPOS_EDAD = [[5, 6], [7, 8], [9, 10], [11, 12], [13, 14]];
+const GRUPOS = GRUPOS_EDAD.flatMap(([a, b]) => [
+  { id: `${a}-${b}F`, label: `Nenas de ${a} y ${b} años` },
+  { id: `${a}-${b}M`, label: `Varones de ${a} y ${b} años` }
+]);
+
+// null = falta el sexo o la edad no entra en ningún grupo: se asigna a mano
+function grupoDe(edad, sexo) {
+  const rango = GRUPOS_EDAD.find(([a, b]) => Number(edad) >= a && Number(edad) < b + 1);
+  return rango && (sexo === 'F' || sexo === 'M') ? `${rango[0]}-${rango[1]}${sexo}` : null;
+}
+
+const leerGrupos = (raw) => String(raw || '').split(',').filter(Boolean);
+
+function estadoProfesores() {
+  const { queryAll } = getDb();
+  const profesores = queryAll('SELECT id, colonia_id, nombre, nota, grupos FROM profesores ORDER BY nombre COLLATE NOCASE')
+    .map((p) => ({ ...p, grupos: leerGrupos(p.grupos) }));
+  // Si el chico cambió de localidad, el profe anterior ya no cuenta (por eso se compara colonia_id)
+  const ninos = queryAll(`
+    SELECT i.id, i.colonia_id, n.apellido_nombre as nombre, n.edad, n.sexo, p.id as profesor_id,
+      d.apellido_nombre as adulto, d.parentesco, d.telefono, d.contacto_urgencia
+    FROM inscripciones i
+    JOIN datos_nino n ON n.inscripcion_id = i.id
+    LEFT JOIN datos_padre d ON d.inscripcion_id = i.id
+    LEFT JOIN profesor_ninos pn ON pn.inscripcion_id = i.id
+    LEFT JOIN profesores p ON p.id = pn.profesor_id AND p.colonia_id = i.colonia_id
+    WHERE i.estado = 'activo'
+  `)
+    .map((n) => ({ ...n, grupo: grupoDe(n.edad, n.sexo) }))
+    .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  return { grupos: GRUPOS, profesores, ninos };
+}
+
+function validarProfesor(b) {
+  const nombre = textoLimpio(b.nombre, 80);
+  if (!nombreValido(nombre)) return { error: 'Escribí el apellido y nombre del profe, sin números.' };
+  const pedidos = Array.isArray(b.grupos) ? b.grupos : [];
+  return {
+    nombre,
+    nota: textoLimpio(b.nota, 80) || null,
+    grupos: GRUPOS.map((g) => g.id).filter((id) => pedidos.includes(id))
+  };
+}
+
+const verProfesores = [authMiddleware, requireSeccion('profesores')];
+
+// Todas las rutas devuelven el estado completo, así el panel queda siempre al día
+app.get('/api/profesores', verProfesores, (req, res) => res.json(estadoProfesores()));
+
+app.post('/api/profesores', verProfesores, (req, res) => {
+  const b = req.body || {};
+  const { queryOne, runQueryAndSave } = getDb();
+  const colonia = queryOne('SELECT id FROM colonias WHERE id = ?', [Number(b.colonia_id) || 0]);
+  if (!colonia) return res.status(400).json({ error: 'Elegí la localidad.' });
+  const { error, nombre, nota, grupos } = validarProfesor(b);
+  if (error) return res.status(400).json({ error });
+  runQueryAndSave('INSERT INTO profesores (colonia_id, nombre, nota, grupos) VALUES (?, ?, ?, ?)', [colonia.id, nombre, nota, grupos.join(',')]);
+  res.status(201).json(estadoProfesores());
+});
+
+// Pasar un chico a otro profe, o dejarlo sin profe (profesor_id: null)
+app.put('/api/profesores/asignar', verProfesores, (req, res) => {
+  const { queryOne, runQueryAndSave } = getDb();
+  const b = req.body || {};
+  const ins = queryOne("SELECT id, colonia_id FROM inscripciones WHERE id = ? AND estado = 'activo'", [Number(b.inscripcion_id) || 0]);
+  if (!ins) return res.status(404).json({ error: 'No se encontró la ficha de ese chico.' });
+  if (b.profesor_id === null) {
+    runQueryAndSave('DELETE FROM profesor_ninos WHERE inscripcion_id = ?', [ins.id]);
+  } else {
+    const profe = queryOne('SELECT id FROM profesores WHERE id = ? AND colonia_id = ?', [Number(b.profesor_id) || 0, ins.colonia_id]);
+    if (!profe) return res.status(400).json({ error: 'Ese profe no es de la localidad del chico.' });
+    runQueryAndSave('INSERT OR REPLACE INTO profesor_ninos (inscripcion_id, profesor_id) VALUES (?, ?)', [ins.id, profe.id]);
+  }
+  res.json(estadoProfesores());
+});
+
+// Reparto parejo. Sin "rehacer" solo se tocan los chicos sin profe; con "rehacer" se reparte de cero ese grupo.
+app.post('/api/profesores/repartir', verProfesores, (req, res) => {
+  const { runQuery, transaction } = getDb();
+  const coloniaId = Number(req.body?.colonia_id) || 0;
+  const soloGrupo = req.body?.grupo || null;
+  const rehacer = req.body?.rehacer === true;
+  if (soloGrupo && !GRUPOS.some((g) => g.id === soloGrupo)) return res.status(400).json({ error: 'Ese grupo no existe.' });
+  if (rehacer && !soloGrupo) return res.status(400).json({ error: 'Elegí el grupo que querés repartir de nuevo.' });
+
+  const estado = estadoProfesores();
+  const profes = estado.profesores.filter((p) => p.colonia_id === coloniaId);
+  const ninos = estado.ninos.filter((n) => n.colonia_id === coloniaId);
+  const carga = new Map(profes.map((p) => [p.id, 0]));
+  const pendientes = [];
+  for (const n of ninos) {
+    const enAlcance = n.grupo && (!soloGrupo || n.grupo === soloGrupo);
+    if (enAlcance && (rehacer || !n.profesor_id)) pendientes.push(n);
+    else if (n.profesor_id) carga.set(n.profesor_id, carga.get(n.profesor_id) + 1);
+  }
+  // Por edad y después por apellido: a cada profe le tocan de las dos edades del grupo
+  pendientes.sort((a, b) => Number(a.edad) - Number(b.edad));
+
+  const cambios = [];
+  for (const n of pendientes) {
+    const candidatos = profes.filter((p) => p.grupos.includes(n.grupo));
+    if (!candidatos.length) continue;
+    const elegido = candidatos.reduce((m, p) => (carga.get(p.id) < carga.get(m.id) ? p : m));
+    carga.set(elegido.id, carga.get(elegido.id) + 1);
+    cambios.push([n.id, elegido.id]);
+  }
+  if (cambios.length) {
+    transaction(() => {
+      for (const c of cambios) runQuery('INSERT OR REPLACE INTO profesor_ninos (inscripcion_id, profesor_id) VALUES (?, ?)', c);
+    });
+  }
+  res.json({ ...estadoProfesores(), asignados: cambios.length });
+});
+
+app.put('/api/profesores/:id', verProfesores, (req, res) => {
+  const { queryOne, runQuery, transaction } = getDb();
+  const actual = queryOne('SELECT id, grupos FROM profesores WHERE id = ?', [Number(req.params.id) || 0]);
+  if (!actual) return res.status(404).json({ error: 'Ese profe ya no está cargado.' });
+  const { error, nombre, nota, grupos } = validarProfesor(req.body || {});
+  if (error) return res.status(400).json({ error });
+  // Los chicos de un grupo que deja de atender quedan sin profe
+  const quitados = leerGrupos(actual.grupos).filter((g) => !grupos.includes(g));
+  const liberar = estadoProfesores().ninos.filter((n) => n.profesor_id === actual.id && quitados.includes(n.grupo));
+  transaction(() => {
+    runQuery('UPDATE profesores SET nombre = ?, nota = ?, grupos = ? WHERE id = ?', [nombre, nota, grupos.join(','), actual.id]);
+    for (const n of liberar) runQuery('DELETE FROM profesor_ninos WHERE inscripcion_id = ?', [n.id]);
+  });
+  res.json(estadoProfesores());
+});
+
+app.delete('/api/profesores/:id', verProfesores, (req, res) => {
+  const { queryOne, runQuery, transaction } = getDb();
+  const actual = queryOne('SELECT id FROM profesores WHERE id = ?', [Number(req.params.id) || 0]);
+  if (!actual) return res.status(404).json({ error: 'Ese profe ya no está cargado.' });
+  transaction(() => {
+    runQuery('DELETE FROM profesor_ninos WHERE profesor_id = ?', [actual.id]);
+    runQuery('DELETE FROM profesores WHERE id = ?', [actual.id]);
+  });
+  res.json(estadoProfesores());
 });
 
 // ==================== ESTADISTICAS DASHBOARD ====================

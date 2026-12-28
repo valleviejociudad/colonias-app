@@ -7,6 +7,7 @@ import Hoja from '../ui/Hoja';
 export const SECCIONES_USUARIO = [
   { id: 'fichas', label: 'Fichas médicas', sub: 'Buscar niños/as, ver fichas y llamar a las familias.' },
   { id: 'dashboard', label: 'Estadísticas', sub: 'Resumen de inscriptos y condiciones de salud.' },
+  { id: 'profesores', label: 'Profesores', sub: 'Cargar profesores, asignarles chicos y descargar la planilla de cada uno.' },
   { id: 'clima', label: 'Avisos por clima', sub: 'Publicar avisos y suspender actividades.' },
   { id: 'galeria', label: 'Banco de imágenes', sub: 'Subir y ver fotos de las colonias.' },
   {
