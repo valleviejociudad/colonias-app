@@ -241,43 +241,6 @@ export default function ProfesoresPanel({ authFetch, colonias, isMobileView, onU
         </div>
       )}
 
-      <section className="stats-card" aria-labelledby="prof-grupos-h">
-        <div className="prof-head">
-          <h3 id="prof-grupos-h">Grupos</h3>
-          <button type="button" className="md3-btn md3-btn-filled" onClick={repartir} disabled={ocupado || vista.repartibles === 0}>
-            <Shuffle size={18} /> Repartir a los que no tienen profe
-          </button>
-        </div>
-        <p className="stats-note">
-          El reparto es parejo entre los profes de cada grupo y no cambia a los chicos que ya tienen profe.
-          {vista.profes.length > 0 && vista.profes.every((p) => !p.grupos.length) && ' Primero editá cada profe y elegí qué grupos atiende.'}
-        </p>
-        <ul className="prof-grupos">
-          {vista.grupos.map((g) => (
-            <li key={g.id}>
-              <div className="prof-grupo-datos">
-                <b>{g.label}</b>
-                <span className="insc-sub">{g.profes.length ? g.profes.map((p) => p.nombre).join(', ') : 'Ningún profe atiende este grupo'}</span>
-              </div>
-              <span className="prof-grupo-n">
-                {chicos(g.ninos)}
-                {g.sinProfe > 0 && <span className="prof-falta">{g.sinProfe} sin profe</span>}
-              </span>
-              <button
-                type="button"
-                className="tool-btn"
-                onClick={() => rehacerGrupo(g)}
-                disabled={ocupado || !g.profes.length || !g.ninos}
-                title="Repartir de nuevo este grupo"
-                aria-label={`Repartir de nuevo: ${g.label}`}
-              >
-                <Shuffle size={18} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <section className="stats-card" aria-labelledby="prof-lista-h">
         <div className="prof-head">
           <h3 id="prof-lista-h">Profesores y sus chicos</h3>
@@ -305,12 +268,17 @@ export default function ProfesoresPanel({ authFetch, colonias, isMobileView, onU
           </button>
         </div>
 
+        {vista.repartibles > 0 && (
+          <button type="button" className="md3-btn md3-btn-filled prof-repartir" onClick={repartir} disabled={ocupado}>
+            <Shuffle size={18} /> {vista.repartibles === 1 ? 'Repartir al que no tiene profe' : `Repartir a los ${vista.repartibles} sin profe`}
+          </button>
+        )}
         {sinProfeVisibles.length > 0 && (
           <details className="prof-item is-falta" open={Boolean(q) || undefined}>
             <summary>
               <span className="prof-item-datos">
                 <b>Chicos sin profe</b>
-                <span className="insc-sub">Elegí uno a mano o usá el reparto de arriba</span>
+                <span className="insc-sub">{vista.repartibles > 0 ? 'Elegí el profe a mano o usá el botón de repartir' : 'Elegí el profe a mano, o editá un profe y marcá qué grupos atiende'}</span>
               </span>
               <span className="insc-count">{sinProfeVisibles.length}</span>
               <ChevronDown size={20} className="prof-flecha" />
@@ -375,6 +343,40 @@ export default function ProfesoresPanel({ authFetch, colonias, isMobileView, onU
         })}
       </section>
 
+      <details className="stats-section">
+        <summary>
+          Grupos y reparto
+          <ChevronDown size={20} />
+        </summary>
+        <p className="stats-note" style={{ marginTop: 0 }}>
+          Cada chico entra en un grupo por su edad y sexo. Las flechas reparten de nuevo un grupo entre sus profes, por ejemplo cuando se suma uno.
+        </p>
+        <ul className="prof-grupos">
+          {vista.grupos.map((g) => (
+            <li key={g.id}>
+              <div className="prof-grupo-datos">
+                <b>{g.label}</b>
+                <span className="insc-sub">{g.profes.length ? g.profes.map((p) => p.nombre).join(', ') : 'Ningún profe atiende este grupo'}</span>
+              </div>
+              <span className="prof-grupo-n">
+                {chicos(g.ninos)}
+                {g.sinProfe > 0 && <span className="prof-falta">{g.sinProfe} sin profe</span>}
+              </span>
+              <button
+                type="button"
+                className="tool-btn"
+                onClick={() => rehacerGrupo(g)}
+                disabled={ocupado || !g.profes.length || !g.ninos}
+                title="Repartir de nuevo este grupo"
+                aria-label={`Repartir de nuevo: ${g.label}`}
+              >
+                <Shuffle size={18} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </details>
+
       <Hoja open={Boolean(form)} onClose={() => setForm(null)} isMobile={isMobileView} maxWidth={560}>
         {form && (
           <form onSubmit={guardar}>
@@ -429,7 +431,7 @@ export default function ProfesoresPanel({ authFetch, colonias, isMobileView, onU
                 <AlertCircle size={20} /> {errorForm}
               </div>
             )}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
+            <div className="sheet-actions">
               <button type="button" className="md3-btn md3-btn-outlined" onClick={() => setForm(null)}>
                 Cancelar
               </button>

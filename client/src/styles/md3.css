@@ -1681,6 +1681,13 @@ md-chip-set { display: flex; flex-wrap: wrap; gap: 8px; }
   padding: 24px;
 }
 .sheet-handle { display: none; }
+/* Cancelar / Guardar siempre a la vista aunque el formulario sea largo */
+.sheet-actions {
+  position: sticky; bottom: -24px; z-index: 1;
+  display: flex; justify-content: flex-end; gap: 10px;
+  margin: 18px -24px -24px; padding: 14px 24px;
+  background: #fff; border-top: 1px solid var(--line);
+}
 
 /* Mobile FAB */
 .mobile-fab { display: none; }
@@ -1749,12 +1756,19 @@ md-chip-set { display: flex; flex-wrap: wrap; gap: 8px; }
   }
 
   /* Modales como hoja inferior en celular */
-  .sheet-backdrop { align-items: flex-end; padding: 0; }
+  .sheet-backdrop { align-items: flex-end; padding: 0; bottom: calc(0px - var(--ios-shift)); }
   .sheet-panel {
     border-radius: 20px 20px 0 0;
     padding: 12px 18px calc(20px + env(safe-area-inset-bottom, 0px));
     max-height: 92dvh;
   }
+  .sheet-actions {
+    --pie: calc(20px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(0px - var(--pie));
+    margin: 18px -18px calc(0px - var(--pie));
+    padding: 12px 18px var(--pie);
+  }
+  .sheet-actions .md3-btn { flex: 1; justify-content: center; }
   .sheet-handle {
     display: block;
     width: 40px; height: 5px; border-radius: 99px;
@@ -2000,6 +2014,11 @@ md-chip-set { display: flex; flex-wrap: wrap; gap: 8px; }
 .prof-barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 14px 0 16px; }
 .prof-semana { display: flex; flex-direction: column; gap: 4px; font: 600 0.9rem var(--font-display); color: var(--ink-2); }
 .prof-semana .md3-input { min-height: 48px; }
+/* iPhone le da al campo de fecha un ancho propio y se salía de la tarjeta */
+.md3-input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; }
+.md3-input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+.prof-repartir { margin-bottom: 4px; }
+.prof .md3-btn svg { flex-shrink: 0; }
 
 .prof-item { border: 1px solid var(--line); border-radius: var(--r-md); margin-top: 10px; background: #fff; }
 .prof-item.is-falta { background: var(--warn-wash); border-color: transparent; }
@@ -2023,7 +2042,7 @@ md-chip-set { display: flex; flex-wrap: wrap; gap: 8px; }
 .prof-form-grupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 @media (max-width: 900px) {
-  .prof-head .md3-btn, .prof-barra .md3-btn { width: 100%; justify-content: center; }
+  .prof-head .md3-btn, .prof-barra .md3-btn, .prof-repartir { width: 100%; justify-content: center; }
   .prof-semana { flex: 1 1 100%; }
   .prof-barra .insc-buscar { flex-basis: 100%; }
 }
